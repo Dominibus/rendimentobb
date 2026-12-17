@@ -34,3 +34,27 @@ test("webhooks reject cross-mode events and test keys in production",()=>{
 test("checkout price configuration refuses test keys on production",()=>{
  assert.throws(()=>getStripePrices({STRIPE_SECRET_KEY:"sk_test_example",VERCEL_ENV:"production"}));
 });
+
+import {matchesOffer} from '../lib/stripe-plan-config.js';
+test('Stripe catalogue must match active EUR offers before checkout', async()=>{
+  for(const [plan,unit_amount,interval] of [['investor',1900,'month'],['pro',2900,'month'],['pro_yearly',19900,'year']]){
+    const recurring={interval,interval_count:1,usage_type:'licensed'};
+    const price={id:'fixture',active:true,product:{active:true},livemode:false,unit_amount,currency:'eur',billing_scheme:'per_unit',recurring};
+    const check=changes=>matchesOffer({prices:{retrieve:async()=>({...price,...changes})}},plan,'fixture',false);
+    assert.equal(await check({}),true);
+    for(const changes of [{active:false},{product:null},{livemode:true},{unit_amount:0},{currency:'usd'},{recurring:{...recurring,interval_count:2}},{recurring:null}]){
+      assert.equal(await check(changes),false);
+    }
+  }
+});
+
+import Stripe from 'stripe';
+test('Stripe SDK verifies raw bytes and rejects altered test events offline', () => {
+  const stripe = new Stripe('sk_test_offline');
+  const secret = 'whsec_offline_fixture';
+  const payload = JSON.stringify({livemode:false,type:'invoice.paid'});
+  const header = stripe.webhooks.generateTestHeaderString({payload,secret});
+  const verify = body => stripe.webhooks.constructEvent(Buffer.from(body),header,secret);
+  assert.equal(verify(payload).livemode,false);
+  assert.throws(()=>verify(payload+' '), /signature/i);
+});

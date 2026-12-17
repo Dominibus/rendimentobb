@@ -122,7 +122,7 @@ test('unknown provider status cannot release a reservation', async () => {
 
 test('real API maps checkout conflicts, authenticates first and returns only a URL', async () => {
   const h = harness(); let verified = 0;
-  const context = { process: { env: { STRIPE_SECRET_KEY: 'sk_live_mock', BASE_URL: 'https://example.test' } }, console: { error() {} }, Stripe: function () { return h.stripe; }, isLiveSalesPaused: () => false, getStripePrices: () => ({ investor: 'price_i' }), guardedCheckout, CheckoutConflict, TERMS_VERSION, SubscriptionError,
+  const context = { matchesOffer: async () => true, process: { env: { STRIPE_SECRET_KEY: 'sk_live_mock', BASE_URL: 'https://example.test' } }, console: { error() {} }, Stripe: function () { return h.stripe; }, isLiveSalesPaused: () => false, getStripePrices: () => ({ investor: 'price_i' }), guardedCheckout, CheckoutConflict, TERMS_VERSION, SubscriptionError,
     admin: { apps: [{}], auth: () => ({ verifyIdToken: async () => { verified++; return { uid: 'u1' }; } }), firestore: () => h.args.db } };
   const source = fs.readFileSync(new URL('../api/create-checkout-session.js', import.meta.url), 'utf8').replace(/^import .*;\s*$/gm, '').replace('export default async function handler', 'async function handler');
   vm.createContext(context); vm.runInContext(source + '\nglobalThis.handler=handler', context);
@@ -132,7 +132,23 @@ test('real API maps checkout conflicts, authenticates first and returns only a U
   };
   assert.equal((await send({})).code, 401); assert.equal(verified, 0);
   assert.equal((await send(undefined, 'unknown')).code, 400);
+  assert.equal((await send(undefined, 'constructor')).code, 400);
+  context.matchesOffer = async () => false;
+  assert.equal((await send()).code, 503);
+  assert.equal(h.creations, 0);
+  context.matchesOffer = async () => true;
   const ok = await send(); assert.equal(ok.code, 200); assert.deepEqual(Object.keys(ok.body), ['url']);
   h.records.set('users/u1', { plan: 'pro' }); const blocked = await send();
   assert.equal(blocked.code, 409); assert.equal(blocked.body.code, 'ACTIVE_SUBSCRIPTION');
+});
+
+test('Free cannot start another checkout until its Stripe binding ends', async () => {
+  for (const subscriptionStatus of ['incomplete','unpaid','past_due','active',undefined]) {
+    const h = harness({plan:'free',subscriptionId:'sub_pending',subscriptionStatus});
+    await assert.rejects(h.run(), error => error.code === 'PAYMENT_PROCESSING');
+    assert.equal(h.creations,0);
+  }
+  const ended = harness({plan:'free',subscriptionId:'sub_old',subscriptionStatus:'canceled'});
+  await ended.run();
+  assert.equal(ended.creations,1);
 });

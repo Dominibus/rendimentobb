@@ -4,7 +4,7 @@ import { guardedCheckout, CheckoutConflict } from "../lib/stripe-checkout-guard.
 import {isLiveSalesPaused} from '../js/sales-policy.js';
 import Stripe from "stripe";
 import admin from "firebase-admin";
-import { getStripePrices } from "../lib/stripe-plan-config.js";
+import { getStripePrices, matchesOffer } from "../lib/stripe-plan-config.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -79,7 +79,7 @@ export default async function handler(req, res) {
 
   const action = req.body?.action || "checkout";
   if (!["checkout","trial","portal","contract"].includes(action)) return res.status(400).json({code:"INVALID_ACTION"});
-  if (action === "checkout" && !priceId) {
+  if (action === "checkout" && !Object.hasOwn(PRICE_BY_PLAN, plan)) {
     return res.status(400).json({
       error: "Invalid plan"
     });
@@ -119,6 +119,9 @@ export default async function handler(req, res) {
       return res.status(400).json({code:"TERMS_REQUIRED"});
     }
     if(isLiveSalesPaused(liveMode)) return res.status(503).json({code:"LIVE_SALES_PAUSED"});
+    if (!await matchesOffer(stripe, plan, priceId, liveMode)) {
+      return res.status(503).json({code:"OFFER_UNAVAILABLE"});
+    }
     const session = await guardedCheckout({
       db: firebaseAdmin.firestore(), stripe, uid, plan, priceId, email, baseUrl,
       liveMode: !process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")
