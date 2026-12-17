@@ -27,21 +27,25 @@ export function createPMSApiClient({getUser, fetchImpl = globalThis.fetch, crypt
     const user = getUser();
     if(!user || typeof user.getIdToken !== 'function') { const error = new Error('unauthorized'); error.code='booking/unauthorized'; throw error; }
     const body = {action:'host_booking',operation,...values};
-    const bytes = new TextEncoder().encode(JSON.stringify(body));
+    // Reserve synchronously before hashing. A fast response can otherwise
+    // finish before a second digest resolves. Only hashes go into storage.
+    const snapshot = JSON.stringify(body);
+    const flightKey = JSON.stringify([user.uid, snapshot]);
+    if(inFlight.has(flightKey))return inFlight.get(flightKey);
+    const promise=(async()=>{
+    const bytes = new TextEncoder().encode(snapshot);
     const digest = await cryptoImpl.subtle.digest('SHA-256',bytes);
     const signature = Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,'0')).join('');
-    const key = `rb_pms_pending_${user.uid}`, flightKey=`${user.uid}:${signature}`;
-    if(inFlight.has(flightKey))return inFlight.get(flightKey);
+    const key = `rb_pms_pending_${user.uid}`;
     const requests=read(user.uid,key);
     if(!requests[signature])requests[signature]={requestId:cryptoImpl.randomUUID()};
     persist(user.uid,key,requests);
     const requestId=requests[signature].requestId;
-    const promise=(async()=>{
     try{
       const token = await user.getIdToken();
       const response = await fetchImpl('/api/guest-report',{
         method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},
-        body:JSON.stringify({...body,requestId})
+        body:JSON.stringify({...JSON.parse(snapshot),requestId})
       });
       let result;
       try{ result = await response.json(); }

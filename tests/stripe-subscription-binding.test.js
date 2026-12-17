@@ -7,7 +7,7 @@ import {stripeFieldName,buildStripeEntitlementUpdate} from '../lib/stripe-entitl
 import {canApplyStripeBinding,checkoutIdentityMatches} from '../lib/stripe-subscription-binding.js';
 
 const price='price_pro';
-const subscription=(id='sub_new', extra={})=>({id,customer:'cus_1',metadata:{uid:'user_1'},status:'active',items:{data:[{price:{id:price}}]},...extra});
+const subscription=(id='sub_new', extra={})=>({id,customer:'cus_1',metadata:{uid:'user_1'},status:'active',latest_invoice:{status:'paid',amount_paid:2900,subscription:id,lines:{data:[{price:{id:price},amount:2900}]}},items:{data:[{price:{id:price}}]},...extra});
 const session=(extra={})=>({id:'cs_1',client_reference_id:'user_1',metadata:{uid:'user_1'},mode:'subscription',payment_status:'paid',customer:'cus_1',subscription:'sub_new',line_items:{data:[{price:{id:price}}]},...extra});
 const account=(extra={})=>({plan:'pro',stripeCustomerId:'cus_1',subscriptionId:'sub_new',subscriptionStatus:'active',...extra});
 const event=(type,object,extra={})=>({id:'evt_1',created:100,livemode:true,type,data:{object},...extra});
@@ -79,11 +79,37 @@ test('a matching active subscription still updates the plan and cancellation fla
  const h=harness({user_1:account({plan:'investor'})});await h.send(event('customer.subscription.updated',subscription('sub_new',{cancel_at_period_end:true})));assert.equal(h.accounts.get('user_1').plan,'pro');assert.equal(h.accounts.get('user_1').cancelAtPeriodEnd,true);
 });
 test('a matching payment failure retains access under the existing recovery policy',async()=>{
- const h=harness({user_1:account()});await h.send(event('invoice.payment_failed',{customer:'cus_1',subscription:'sub_new'}));assert.equal(h.accounts.get('user_1').plan,'pro');assert.equal(h.accounts.get('user_1').subscriptionStatus,'past_due');
+ const h=harness({user_1:account()},{latest:subscription('sub_new',{status:'past_due'})});await h.send(event('invoice.payment_failed',{customer:'cus_1',subscription:'sub_new'}));assert.equal(h.accounts.get('user_1').plan,'pro');assert.equal(h.accounts.get('user_1').subscriptionStatus,'past_due');
 });
 test('the same subscription ID with a different customer is rejected',async()=>{
  const h=harness({user_1:account()});await h.send(event('customer.subscription.deleted',subscription('sub_new',{customer:'cus_other'})));assert.equal(h.writes,0);
 });
 test('sandbox checkout and cancellation leave the live subscription unchanged',async()=>{
  const h=harness({user_1:account()},{live:false});await h.send(event('checkout.session.completed',{id:'cs_1'},{livemode:false}));assert.equal(h.accounts.get('user_1').sandboxPlan,'pro');await h.send(event('customer.subscription.deleted',subscription(),{id:'evt_2',created:101,livemode:false}));assert.equal(h.accounts.get('user_1').sandboxPlan,'free');assert.equal(h.accounts.get('user_1').plan,'pro');assert.equal(h.accounts.get('user_1').subscriptionStatus,'active');assert.equal(h.accounts.get('user_1').subscriptionId,'sub_new');
+});
+
+for (const extra of [
+  {status:'past_due'}, {latest_invoice:null},
+  {latest_invoice:{status:'paid',amount_paid:1900,subscription:'sub_new',lines:{data:[{price:{id:'price_other'},amount:1900}]}}},
+  {latest_invoice:{...subscription().latest_invoice,paid_out_of_band:true}},
+  {latest_invoice:{...subscription().latest_invoice,amount_paid:0}}
+]) test('no unpaid upgrade '+JSON.stringify(extra),async()=>{
+  for (const plan of ['free','investor']) {
+    const h=harness({user_1:account({plan})});
+    assert.equal((await h.send(event('customer.subscription.updated',subscription('sub_new',extra)))).code,200);
+    assert.equal(h.accounts.get('user_1').plan,plan);
+  }
+});
+test('paid invoice recovers a bound plan and delayed failure reads current status',async()=>{
+  const h=harness({user_1:account({plan:'free'})},{latest:subscription()});
+  const invoice={customer:'cus_1',parent:{subscription_details:{subscription:'sub_new'}}};
+  await h.send(event('invoice.paid',invoice));
+  assert.equal(h.accounts.get('user_1').plan,'pro');
+  await h.send(event('invoice.payment_failed',invoice,{id:'evt_2',created:101}));
+  assert.equal(h.accounts.get('user_1').subscriptionStatus,'active');
+});
+test('zero-payment checkout cannot grant paid access',async()=>{
+  const h=harness({user_1:{plan:'free'}},{checkout:session({payment_status:'no_payment_required'})});
+  assert.equal((await h.send(event('checkout.session.completed',{id:'cs_1'}))).code,200);
+  assert.equal(h.accounts.get('user_1').plan,'free');
 });
