@@ -117,32 +117,24 @@ function getSubscriptionPriceId(
   subscription
 ){
 
-  return (
-    subscription
-      ?.items
-      ?.data
-      ?.[0]
-      ?.price
-      ?.id ||
-    null
-  );
-
+  const items = subscription?.items;
+  if (items?.has_more || items?.data?.length !== 1) return null;
+  return items.data[0].price?.id || null;
 }
 
-function getSubscriptionPlan(
-  subscription
-){
+function getSubscriptionPlan(subscription){
+  const priceId = getSubscriptionPriceId(subscription);
+  return Object.hasOwn(PLAN_BY_PRICE_ID, priceId) ? PLAN_BY_PRICE_ID[priceId] : null;
+}
 
-  const priceId =
-    getSubscriptionPriceId(
-      subscription
-    );
-
-  return (
-    PLAN_BY_PRICE_ID[priceId] ||
-    null
-  );
-
+function paidForCurrentPrice(subscription){
+  const invoice = subscription.latest_invoice;
+  const priceId = getSubscriptionPriceId(subscription);
+  return subscription.status === 'active' && invoice?.status === 'paid' &&
+    invoice.amount_paid > 0 && !invoice.paid_out_of_band &&
+    invoiceSubscriptionId(invoice) === subscription.id &&
+    invoice.lines?.data?.some(line => line.amount > 0 &&
+      getStripeId(line.price ?? line.pricing?.price_details?.price) === priceId);
 }
 
 async function findUserId(
@@ -404,7 +396,7 @@ export default async function handler(
         ? await stripe.subscriptions.retrieve(subscriptionId)
         : null;
       const subscriptionPriceId = getSubscriptionPriceId(subscription);
-      const plan = PLAN_BY_PRICE_ID[priceId];
+      const plan = getSubscriptionPlan(subscription);
 
       if(!uid){
 
@@ -430,6 +422,7 @@ export default async function handler(
 
       if (
         session.mode !== "subscription" ||
+        session.line_items?.has_more || session.line_items?.data?.length !== 1 ||
         !subscription ||
         subscriptionPriceId !== priceId ||
         !checkoutIdentityMatches(session, subscription)
@@ -438,8 +431,7 @@ export default async function handler(
       }
 
       const status = String(subscription.status || "");
-      const hasAccess = ["active", "trialing"].includes(status) &&
-        ["paid", "no_payment_required"].includes(session.payment_status);
+      const hasAccess = status === "active" && session.payment_status === "paid";
 
       await updateUserPlan(
         db,
@@ -480,13 +472,15 @@ export default async function handler(
     // ABBONAMENTO AGGIORNATO
     // ==================================
 
-    if(
-      event.type ===
-      "customer.subscription.updated"
-    ){
-
-      // Read the current resource: a delayed snapshot must not restore obsolete status.
-      const subscription = await stripe.subscriptions.retrieve(event.data.object.id);
+    if (["customer.subscription.updated", "invoice.paid", "invoice.payment_failed"].includes(event.type)) {
+      const isInvoice = event.type.startsWith("invoice.");
+      const resourceId = isInvoice ? invoiceSubscriptionId(event.data.object) : event.data.object.id;
+      if (!resourceId) return res.status(200).json({received:true});
+      // Resolve delayed failures and renewals against the same current Stripe snapshot.
+      const subscription = await stripe.subscriptions.retrieve(resourceId, {expand:["latest_invoice"]});
+      if (isInvoice && getStripeId(event.data.object.customer) !== getStripeId(subscription.customer)) {
+        return res.status(400).json({error:"Invoice customer mismatch"});
+      }
 
       const customerId =
         getStripeId(
@@ -526,25 +520,15 @@ export default async function handler(
             subscription
           );
 
-        const accessStatuses = [
-          "active",
-          "trialing",
-          "past_due"
-        ];
-
-        const hasAccess =
-          accessStatuses.includes(
-            status
-          );
+        // Collection recovery can retain an existing plan, never grant a new one.
+        const preserve = plan && (status === "past_due" ||
+          (status === "active" && !paidForCurrentPrice(subscription)));
 
         await updateUserPlan(
           db,
           uid,
           {
-            plan:
-              hasAccess && plan
-                ? plan
-                : "free",
+            ...(preserve ? {} : {plan: status === "active" && plan ? plan : "free"}),
 
             stripeCustomerId:
               customerId,
@@ -627,54 +611,6 @@ export default async function handler(
           },
           event,
           { source: "subscription", customerId, subscriptionId }
-        );
-
-      }
-
-    }
-
-    // ==================================
-    // PAGAMENTO RINNOVO FALLITO
-    // Mantiene temporaneamente il piano
-    // durante il periodo di recupero.
-    // ==================================
-
-    if(
-      event.type ===
-      "invoice.payment_failed"
-    ){
-
-      const invoice =
-        event.data.object;
-
-      const customerId =
-        getStripeId(
-          invoice.customer
-        );
-
-      const subscriptionId =
-        invoiceSubscriptionId(invoice);
-
-      const uid =
-        await findUserId(
-          db,
-          {
-            customerId,
-            subscriptionId
-          }
-        );
-
-      if(uid){
-
-        await updateUserPlan(
-          db,
-          uid,
-          {
-            subscriptionStatus:
-              "past_due"
-          },
-          event,
-          { source: "invoice", customerId, subscriptionId }
         );
 
       }
