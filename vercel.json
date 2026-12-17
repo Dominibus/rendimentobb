@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {"deploymentEnabled": {"release/staging-vercel-zip": false}},
   "crons": [
     {
       "path": "/api/cron-funnel",

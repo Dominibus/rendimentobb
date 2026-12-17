@@ -1,0 +1,32 @@
+name: RendimentoBB staging ZIP
+on:
+  workflow_dispatch:
+  # Bootstrap without merging the workflow into main.
+  push:
+    branches: [release/staging-vercel-zip]
+    paths:
+      - .github/workflows/staging-zip.yml
+      - staging/packaging/**
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.ref == 'refs/heads/release/staging-vercel-zip'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Assemble verified staging files
+        run: python3 staging/packaging/package.py "$RUNNER_TEMP"
+      - name: Upload single ZIP without wrapping it in another ZIP
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: ${{ runner.temp }}/rendimentobb-staging-vercel.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+      - name: Link archive
+        run: echo '[Download staging ZIP](${{ steps.upload.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"
