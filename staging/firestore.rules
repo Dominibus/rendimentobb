@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function tester(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.rbStage == true
+        && uid.matches('rb-stage-(investor|pro|annual|trial)');
+    }
+    function permitted(uid,scope) {
+      let u = get(/databases/$(database)/documents/users/$(uid)).data;
+      let plan = u.get('sandboxPlan','free');
+      let paid = u.get('sandboxStripeLiveMode',true) == false
+        && u.get('sandboxSubscriptionStatus','') in ['active','past_due'];
+      let start = u.get('sandboxTrialStartedAt',null);
+      let end = u.get('sandboxTrialEndsAt',null);
+      let trial = start is timestamp && end is timestamp && start <= request.time
+        && request.time < end && end <= start + duration.value(30,'d')
+        && u.get('sandboxTrialTermsVersion','') == '2026-10-15-rc128';
+      return (scope == 'investor' && (trial || (paid && plan in ['investor','pro','pro_yearly'])))
+        || (scope == 'pro' && paid && plan in ['pro','pro_yearly']);
+    }
+    match /users/{uid} {
+      allow get: if tester(uid);
+      match /probes/{scope} {
+        allow create,update: if tester(uid) && permitted(uid,scope)
+          && request.resource.data.keys().hasOnly(['checkedAt'])
+          && request.resource.data.checkedAt == request.time;
+      }
+    }
+  }
+}
