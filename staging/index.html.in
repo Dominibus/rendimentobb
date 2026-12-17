@@ -1,0 +1,15 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RendimentoBB · Stripe sandbox</title>
+<style>body{max-width:48rem;margin:auto;padding:1rem;font:17px/1.5 system-ui;color:#123046}button,input,select{font:inherit;padding:.6rem;margin:.25rem}button{background:#075958;color:white;border:0;border-radius:.4rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef5f7;padding:1rem}fieldset{border:1px solid #aac}</style>
+<h1>RendimentoBB · Sandbox</h1><p>Solo dati sintetici e strumenti di pagamento Stripe di prova.</p>
+<form><select id="uid" aria-label="Account di prova"><option>rb-stage-investor</option><option>rb-stage-pro</option><option>rb-stage-annual</option><option>rb-stage-trial</option></select>
+<input type="password" id="access" placeholder="Accesso staging" aria-label="Accesso staging" required><button>Accedi</button></form>
+<pre id="state">Sessione assente</pre>
+<fieldset disabled><legend>Collaudo</legend>
+<details><summary>Condizioni simulate</summary><pre id="terms"></pre></details>
+<label><input id="accepted" type="checkbox">Accetto le condizioni per la prova simulata</label>
+<p><button data-plan="investor">Investor 19 €/mese</button><button data-plan="pro">Pro 29 €/mese</button><button data-plan="pro_yearly">Pro 199 €/anno</button></p>
+<button data-action="trial">Prova 30 giorni</button><button data-action="portal">Portale Stripe</button><button data-action="contract">Verifica contratto</button>
+<button id="probe">Verifica scritture Investor e Pro</button><button id="logout">Esci</button></fieldset>
+<pre role="status" id="result">In attesa</pre>
+<script type="module" src="/client.js"></script></html>
