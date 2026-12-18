@@ -841,7 +841,21 @@ Confronta rata e ricavi prima degli altri costi. Per il ROI completo, usa il sim
 
 </div>
 
-<nav class="rb166-jump"><a data-it="Tassi e fonti" data-en="Rates and sources" href="#tassi-e-fonti">Tassi e fonti</a><a data-it="Confronta i tuoi preventivi" data-en="Compare your quotes" href="#quote-comparison">Confronta i tuoi preventivi</a><a data-it="Come leggere TAN e TAEG" data-en="Understand nominal rate and APR" href="#preventivo-mutuo">Come leggere TAN e TAEG</a></nav><div class="kpi-list"
+<nav class="rb166-jump"><a data-it="Tassi e fonti" data-en="Rates and sources" href="#tassi-e-fonti">Tassi e fonti</a><a data-it="Confronta i tuoi preventivi" data-en="Compare your quotes" href="#quote-comparison">Confronta i tuoi preventivi</a><a data-it="Come leggere TAN e TAEG" data-en="Understand nominal rate and APR" href="#preventivo-mutuo">Come leggere TAN e TAEG</a><a id="commercial-financing" href="/immobili-commerciali/"
+ data-it="Stai acquistando un locale commerciale? Simula canoni, costi e finanziamento"
+ data-en="Buying commercial property? Model rental income, costs and financing">Stai acquistando un locale commerciale? Simula canoni, costi e finanziamento</a>
+<script>
+{
+  const link = document.getElementById('commercial-financing');
+  const syncCommercialLink = () => {
+    link.href = (window.currentLang || document.documentElement.lang) === 'en'
+      ? '/en/immobili-commerciali/' : '/immobili-commerciali/';
+  };
+  document.addEventListener('rb_language_changed', syncCommercialLink);
+  syncCommercialLink();
+}
+</script>
+</nav><div class="kpi-list"
 style="
 justify-content:center;
 margin-bottom:34px;
