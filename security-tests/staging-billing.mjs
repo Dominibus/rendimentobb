@@ -1,3 +1,4 @@
+import {getPlanForScope} from '../js/account-plan.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,symlinkSync} from 'node:fs';
@@ -64,11 +65,27 @@ test('signed sandbox lifecycle and actual staging rules',async t=>{
         assert.equal((await call('trial')).code,409);
         await assertSucceeds(probe('investor'));
         await assertFails(probe('pro'));
-        await db.doc('users/'+uid).update({
-          sandboxTrialStartedAt:new Date(Date.now()-31*86400000),
-          sandboxTrialEndsAt:new Date(Date.now()-86400000)
+        const ref=db.doc('users/'+uid);
+        const account=(await ref.get()).data();
+        const duration=30*86400000;
+        const end=account.sandboxTrialEndsAt.toMillis();
+        assert.equal(end-account.sandboxTrialStartedAt.toMillis(),duration);
+        assert.equal(getPlanForScope(account,true,end-1),'investor');
+        assert.equal(getPlanForScope(account,true,end),'free');
+        // Move only the emulator fixture, then let request.time cross the deadline.
+        const deadline=Date.now()+5000;
+        await ref.update({
+          sandboxTrialStartedAt:new Date(deadline-duration),
+          sandboxTrialEndsAt:new Date(deadline)
         });
+        await assertSucceeds(probe('investor'));
+        await new Promise(resolve=>setTimeout(resolve,deadline-Date.now()+250));
         await assertFails(probe('investor'));
+        await assertFails(probe('pro'));
+        const expired=(await getDoc(doc(client,'users',uid))).data();
+        assert.equal(getPlanForScope(expired,true),'free');
+        assert.equal((await call('trial')).code,409);
+        assert.equal((await ref.get()).data().sandboxTrialEndsAt.toMillis(),deadline);
         return;
       }
       assert.equal((await call('trial')).code,403);
