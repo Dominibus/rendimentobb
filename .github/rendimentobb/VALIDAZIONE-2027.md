@@ -1,6 +1,13 @@
 # Validazione 2027 · punto di controllo del 18 dicembre 2026
 
-**Decisione sospesa. Nessuna funzione è ancora certificata nel profilo Pro ospitato.** Chrome Cloud ha restituito ERR_TUNNEL_CONNECTION_FAILED prima del form .it. Il titolare ha indicato che collegherà il browser. Non inferire indisponibilità del sito. Nessun accesso a clienti, scrittura produttiva, pagamento o invio. Le evidenze sotto riguardano il codice e i test sintetici. Per ciascuna voce UX, tempi reali, console, resa mobile e desktop, dati persistiti e parità IT/EN restano da osservare dal vivo.
+**Decisione sospesa. Nessuna funzione è ancora certificata nel profilo Pro ospitato.** Il modulo di accesso è raggiungibile. Restano da verificare la sessione dedicata, i permessi, la resa mobile e desktop e la parità IT/EN. Nessuna modifica in produzione.
+
+## Verifiche pubbliche dopo l’aggiornamento della rete Cloud
+
+- HTTP 200 su www.rendimentobb.it, www.rendimentobb.com e rb-stg-rendimentobb.vercel.app. Sui due domini pubblici i contenuti di index.html, js/app.js, js/analytics-consent.js, js/public-measurement.js, mutui/index.html, plans.html e js/pms-api-client.js coincidono con main 6e1afd39. Gli ultimi sei differiscono da a256ce78. Il confronto riguarda solo i file indicati. Lo staging serve ancora client.js con getPlanForScope(u,true) senza displayPlan di #27.
+- Chrome su .it, sessione anonima. Il cambio EN → IT porta ai link italiani per immobili e gestione commerciale. Mutui → Analizza conserva 100.000 € finanziati, 20 anni, TAN 3% e ricavi annui 30.000 €. Con prezzo 150.000 €, costi mensili 500 €, commissioni 15% e aliquota simulata 21%, il netto di 8.749,83 € annui e 729,15 € mensili coincide con il calcolo indipendente. L’interfaccia Free indica risultati solo in sessione.
+- P2 · Con occupazione al 70% il campo prezzo per notte mostra 117.41682974559687. Visualizzare 117,42 € mantenendo la precisione interna e verificare che il totale resti invariato.
+- Demo commerciale attiva sullo spazio dimostrativo 2027, revisione 5. La demo PMS mostra Residenza Esempio, ottobre 2026, calendario, prenotazioni, occupazione, ADR e RevPAR. Questi riscontri non certificano la persistenza Pro.
 
 ## Matrice verificata su GitHub
 
