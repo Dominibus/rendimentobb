@@ -1,6 +1,27 @@
 # Validazione 2027 · punto di controllo del 18 dicembre 2026
 
-**Decisione sospesa. Nessuna funzione è ancora certificata nel profilo Pro ospitato.** Il modulo di accesso è raggiungibile. Restano da verificare la sessione dedicata, i permessi, la resa mobile e desktop e la parità IT/EN. Nessuna modifica in produzione.
+**Rilascio sospeso.** Work ha osservato Pro annuale in produzione. Codex ha verificato il codice e i test locali. Manca una prova autenticata della revisione proposta.
+
+## Confronto con l’audit Pro di Work
+
+Fonte fornita dal titolare, RENDIMENTOBB_PRO_AUDIT_2027.md del 18 dicembre 2026. Valutazione 70/100, 46 voci con copertura parziale. Nessun P0/P1 osservato nel campione. Restano separati i blocchi commerciali e di rilascio.
+
+- V01–V14 · Piano, navigazione, dashboard, editor, lavori, filtro PMS, soggiorno, calendario, CSV, checklist e analisi contestuale. Ispezione dei controlli distinta dalla persistenza.
+- V15–V33 · Archivio, Insights, report IT/EN e operativo, scenari finanziari, mutui inclusi TAN zero e confronto, trasferimento, fonti e ROI non disponibile. Campioni coerenti, senza certificazione generale delle formule.
+- V34–V46 · Autopilot, candidato sintetico, cambio lingua, dati territoriali, Academy, area commerciale e demo, IVA ignota, scenario temporaneo e piani. Le sei viste demo non dimostrano l’operatività commerciale di un account pagante.
+
+### Revisione proposta [3aa7da24](https://github.com/Dominibus/rendimentobb/compare/validation/rc-2027...validation/pro-audit-2027)
+
+Base a256ce78 invariata. Suite locale su 3aa7da24 con 2.440 test superati, zero falliti o saltati. Integrare solo dopo il collaudo seguente. Per tornare alla base basta escludere questa revisione. Nessuna migrazione.
+
+| Rilievo | Modifica locale | Verifica ancora necessaria |
+|---|---|---|
+| P2-01, V38 | Analizza nella stessa scheda, conferma per la lista volatile e alternativa in nuova scheda. Nessun cambiamento alla persistenza di login. | Pro senza accesso permanente, controllare piano e candidato trasferito, annullamento, ritorno, logout e cambio utente. Nella scheda separata può servire un altro accesso. Causa della perdita di sessione aperta. |
+| P2-02 | Data se presente, nome se disponibile, indice e suffisso, riepilogo della scelta. Valore ID invariato. | Verificare su fixture l’associazione salvata e riaperta. Il riepilogo mostra città, prezzo e ROI, non tutti gli input. |
+| P2-03 | Riferimento interno e classifica personale per ROI stimato IT/EN. Allineato il contenitore al grafico per città, con totale degli scenari. | Confrontare archivio, grafico e documenti in entrambe le lingue con filtri attivi. |
+| Dashboard | Evidenziata la prima voce secondo l’ordinamento esistente del centro avvisi. | Misurare il tempo per individuare la prima azione su desktop e mobile. |
+
+P3 aperti, nell’ordine dell’audit: spese mancanti e zero, Close, vista Autopilot dopo cambio lingua, stato iniziale proiezioni, precisione tariffa da Mutui, caricamento assistente, metodo score e ADR, periodo delle metriche ospiti, traduzione OMI. Mobile e Safari, scritture isolate, pagamenti sandbox e sicurezza backend richiedono prove separate. Nessun test con dati di clienti.
 
 ## Verifiche pubbliche dopo l’aggiornamento della rete Cloud
 
