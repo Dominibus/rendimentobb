@@ -3632,9 +3632,9 @@ Il tuo ROI medio
 <div class="metric">
 
 <span
-data-it="Performance rispetto al mercato"
-data-en="Performance vs market">
-Performance rispetto al mercato
+data-it="Confronto con riferimento illustrativo interno"
+data-en="Comparison with an illustrative internal reference">
+Confronto con riferimento illustrativo interno
 </span>
 
 <strong id="market-performance">
@@ -3654,22 +3654,22 @@ Performance rispetto al mercato
 
   <!-- TITLE -->
   <h3
-  data-it="Distribuzione investimenti per città"
-  data-en="Investment distribution by city">
-  🏙️ Distribuzione investimenti per città
+  data-it="Distribuzione dei tuoi scenari per città"
+  data-en="Your scenarios by city">
+  🏙️ Distribuzione dei tuoi scenari per città
   </h3>
 
   <!-- SUBTITLE -->
   <p
-  data-it="Scopri dove si concentrano gli investimenti B&B più redditizi in Italia"
-  data-en="Discover where the most profitable B&B investments are concentrated in Italy"
+  data-it="Numero di analisi per città nel tuo archivio"
+  data-en="Number of analyses per city in your archive"
   style="font-size:14px;color:#64748b;margin-bottom:18px">
-  Scopri dove si concentrano gli investimenti B&B più redditizi in Italia
+  Numero di analisi per città nel tuo archivio
   </p>
 
   <!-- CHART -->
   <div style="max-width:380px;margin:0 auto 20px auto">
-    <div id="city-roi-chart"></div>
+    <div id="city-distribution-chart"></div>
   </div>
 
   <!-- INFO BAR -->
@@ -3683,9 +3683,9 @@ Performance rispetto al mercato
     color:#475569;
     margin-bottom:18px;
   "
-  data-it="📊 Analisi basata sui tuoi investimenti salvati"
-  data-en="📊 Analysis based on your saved investments">
-  📊 Analisi basata sui tuoi investimenti salvati
+  data-it="📊 Scenari salvati nel grafico"
+  data-en="📊 Saved scenarios in chart">
+  📊 Scenari salvati nel grafico
   </div>
 
  </div>
@@ -3774,7 +3774,7 @@ Sintesi delle ipotesi salvate e del rischio del modello
 <!-- 🔥 DASHBOARD -->
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="/js/vendor/jspdf-4.2.1.umd.min.js"></script>
-<script type="module" src="/js/dashboard.js?v=20261102-context-revision"></script>
+<script type="module" src="/js/dashboard.js?v=2027-pro1"></script>
 
 <!-- 🔥 CHART -->
 <script src="/js/vendor/chart-4.5.1.umd.min.js"></script>
@@ -3948,7 +3948,8 @@ data-en="Link financial analysis (optional)">
 Collega analisi finanziaria (facoltativo)
 </label>
 
-<select id="property-analysis" aria-describedby="property-analysis-help">
+<output id="property-analysis-preview" for="property-analysis" style="display:block;overflow-wrap:anywhere"></output>
+<select id="property-analysis" aria-describedby="property-analysis-help property-analysis-preview">
 <option value="" data-it="Solo gestione PMS" data-en="PMS management only">Solo gestione PMS</option>
 </select>
 

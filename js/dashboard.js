@@ -921,6 +921,8 @@ const analyses = querySnapshot.docs.map(doc => {
   return {
 
     id: doc.id,
+    scenarioName: typeof data.scenarioName === "string" ? data.scenarioName.trim() : "",
+    scenarioDate: data.createdAt ?? data.createdAtClient ?? null,
     reportFieldsVersion: 1,
     propertyMode: data.propertyMode === "owned" || assumptions?.source === "owned_property" ? "owned" : "purchase",
 
@@ -1989,7 +1991,7 @@ const top = analyses.filter(data => financialNumber(data.roi) !== null)
 .sort((a,b)=> b.roi - a.roi)
 .slice(0,3);
 
-let html = `<h3>🏆 ${t("Migliori investimenti","Top investments")}</h3>`;
+let html = `<h3>🏆 ${t("I tuoi scenari per ROI stimato","Your scenarios by estimated ROI")}</h3>`;
 
 top.forEach((inv,index)=>{
 
@@ -2865,6 +2867,7 @@ if(isInvestor){
 function renderCityDistribution(analyses){
 
   const container = document.getElementById("city-distribution-chart");
+  if(typeof Chart !== "undefined") Chart.getChart?.("cityChart")?.destroy();
   if(!container) return;
 
   if(!analyses || analyses.length === 0){
@@ -2872,10 +2875,10 @@ function renderCityDistribution(analyses){
     return;
   }
 
-  const cityCount = {};
+  const cityCount = Object.create(null);
 
   analyses.forEach(a=>{
-    const city = safeCity(a.city);
+    const city = a.city || t("Città non indicata","City unspecified");
 
     if(!cityCount[city]){
       cityCount[city] = 0;
@@ -2890,6 +2893,9 @@ function renderCityDistribution(analyses){
   // 🔥 RESET CANVAS
   container.innerHTML = '<canvas id="cityChart"></canvas>';
 
+  const total = document.createElement("p");
+  total.textContent = t("Totale scenari", "Total scenarios") + ": " + analyses.length;
+  container.appendChild(total);
   const ctx = document.getElementById("cityChart").getContext("2d");
 
   new Chart(ctx,{
@@ -4336,7 +4342,7 @@ window.openPropertyFromAnalysis = async function(analysisId){
   window.openPropertyModal();
   window.pendingPropertyAnalysisId = analysis.id;
   const select = document.getElementById("property-analysis");
-  if(select) select.value = analysis.id;
+  if(select){ select.value = analysis.id; updateAnalysisPreview(select); }
   const city = document.getElementById("property-city");
   if(city) city.value = analysis.city || "";
   const name = document.getElementById("property-name");
@@ -4407,6 +4413,7 @@ window.openPropertyEditor = async function(id){
   document.getElementById("property-address").value = data.address || "";
   document.getElementById("property-price").value = data.priceNight || "";
   document.getElementById("property-analysis").value = data.analysisId || "";
+  updateAnalysisPreview(document.getElementById("property-analysis"));
 
   const touristTax = data.touristTaxConfig || {};
   document.getElementById("property-tourist-tax-enabled").value = touristTax.enabled ? "true" : "false";
@@ -4420,6 +4427,11 @@ window.openPropertyEditor = async function(id){
   const modal = document.getElementById("property-modal");
   if(modal) modal.style.display = "flex";
 };
+
+function updateAnalysisPreview(select){
+  const output = document.getElementById("property-analysis-preview");
+  if(output) output.textContent = select.value ? select.selectedOptions?.[0]?.textContent || "" : "";
+}
 
 function populatePropertyAnalysisSelect(){
 
@@ -4438,10 +4450,12 @@ function populatePropertyAnalysisSelect(){
   emptyOption.textContent = t("Solo gestione PMS", "PMS management only");
   select.appendChild(emptyOption);
 
-  analyses.forEach(data => {
+  analyses.forEach((data,index) => {
     const option = document.createElement("option");
+    const date = scenarioCreatedTime(data.scenarioDate);
+    const reference = [index + 1, data.scenarioName, date ? formatDate(date) : t("Data assente","Date unavailable"), "#" + String(data.id).slice(-6)].filter(Boolean).join(" · ");
     option.value = data.id;
-    option.textContent = `${String(data.city || "-").toUpperCase()} · ${formatCurrency(data.price)} · ROI ${formatPercent(data.roi)}`;
+    option.textContent = `${reference} · ${String(data.city || "-").toUpperCase()} · ${formatCurrency(data.price)} · ROI ${formatPercent(data.roi)}`;
     select.appendChild(option);
   });
 
@@ -4449,9 +4463,11 @@ function populatePropertyAnalysisSelect(){
     select.value = currentValue;
   }
 
+  updateAnalysisPreview(select);
   if(!select.dataset.citySync){
     select.dataset.citySync = "true";
     select.addEventListener("change", () => {
+      updateAnalysisPreview(select);
       const cityInput = document.getElementById("property-city");
       if(!cityInput || cityInput.value.trim()) return;
       const selected = (window.dashboardSimulations || [])
@@ -10369,6 +10385,7 @@ function renderPMSPortalAlerts(pmsData = {}){
               : window.t(`${operationalCount} avvisi`, `${operationalCount} alerts`)}
         </span></div>
       </div>
+      <p class="pms-day-caption">${window.t("Prima verifica", "Review first")} · ${escapeDashboardHTML(alerts[0].label)}</p>
       ${overviewHtml}
       ${autopilotButton}
       ${weekHTML}
