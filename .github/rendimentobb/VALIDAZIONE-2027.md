@@ -39,6 +39,18 @@ Modifiche sul ramo validation/pro-audit-2027 al commit c2ba8c7a. Suite locale co
 Restano separati i collaudi Mobile/Safari, scritture isolate, pagamenti sandbox e sicurezza backend. Nessun test con dati di clienti.
 
 
+### Collaudo integrato locale · 9506932f
+
+Su c2ba8c7a il comando EN reale da Autopilot apriva Today. La demo usa commercial-portal-shell e non i pulsanti intercettati dal primo intervento. Il comando ora trasferisce solo vista e mese ammessi, oltre al flag demo e a eventuali ancore esistenti. Con risorse esterne bloccate, la scheda Scenari rimaneva nascosta al clic perché dipendeva dal modulo principale. La navigazione ora ha un modulo indipendente. I calcoli continuano a richiedere il motore applicativo.
+
+Eseguire dalla radice del candidato con Playwright Python e Chromium, passando allo script il percorso tramite il checkout operativo a fianco del candidato, ad esempio `python3 ../rendimentobb/.github/rendimentobb/collaudo_browser.py`. Il test serve solo file locali, rifiuta analytics e blocca richieste esterne e invii. Chromium 154, larghezze 1366, 1280, 390 e 360 px, altezza 844. Superati su tutte le larghezze:
+
+- IT → EN → IT sul mese 9, Autopilot e mese conservati anche con menu mobile, parametro estraneo scartato.
+- Annullamento e conferma della navigazione Candidati → Analizza nella stessa scheda, prezzo 150000, frammento rimosso.
+- Apertura di Scenari e visibilità del collegamento iniziale. Nessun errore JavaScript non gestito nei percorsi eseguiti.
+
+Suite Node con 2443 test superati e zero saltati. Queste prove coprono navigazione e dati sintetici. Restano da verificare la sessione Pro, Safari su dispositivo reale, backend, persistenza e pagamenti isolati. Nessun deploy.
+
 ## Verifiche pubbliche dopo l’aggiornamento della rete Cloud
 
 - HTTP 200 su www.rendimentobb.it, www.rendimentobb.com e rb-stg-rendimentobb.vercel.app. Sui due domini pubblici i contenuti di index.html, js/app.js, js/analytics-consent.js, js/public-measurement.js, mutui/index.html, plans.html e js/pms-api-client.js coincidono con main 6e1afd39. Gli ultimi sei differiscono da a256ce78. Il confronto riguarda solo i file indicati. Lo staging serve ancora client.js con getPlanForScope(u,true) senza displayPlan di #27.
