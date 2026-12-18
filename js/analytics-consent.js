@@ -23,6 +23,10 @@ export function readAnalyticsChoice(storage, now = Date.now()) {
 }
 
 export function isPrivateAnalyticsPath(path = '/') {
+  try {
+    path = decodeURIComponent(path).replace(/\\/g,'/').replace(/\/{2,}/g,'/').toLowerCase();
+    if (path.includes('%') || /(?:^|\/)\.\.(?:\/|$)/.test(path)) return true;
+  } catch { return true; }
   return /^\/(?:dashboard(?:-report|-leads)?|guest-report|account-action|login|pro-success)(?:\/|$)/.test(path) ||
     /^\/withdrawal\.html(?:$|\/)/.test(path);
 }
@@ -77,7 +81,10 @@ export function createAnalyticsConsent({window, document, storage, clock = Date.
     document.head.appendChild(script);
     window.gtag('js', new Date(clock()));
     let referrer = '';
-    try { const url = new URL(document.referrer); referrer = url.origin + url.pathname; } catch {}
+    try {
+      const url = new URL(document.referrer);
+      if (['https:', 'http:'].includes(url.protocol)) referrer = url.origin;
+    } catch {}
     window.gtag('config', ANALYTICS_ID, {
       allow_google_signals: false, allow_ad_personalization_signals: false,
       cookie_expires: 180 * 86400, cookie_update: false,

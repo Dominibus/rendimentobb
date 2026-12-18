@@ -31,7 +31,7 @@ test('acceptance loads one tag with bounded cookies and no URL query secrets; re
   manager.setChoice('granted');manager.setChoice('granted');assert.equal(e.scripts.length,1);
   const config=e.events.find(row=>row[0]==='config')[2];
   assert.equal(config.page_location,'https://www.rendimentobb.it/');
-  assert.equal(config.page_referrer,'https://example.test/path');
+  assert.equal(config.page_referrer,'https://example.test');
   assert.equal(config.cookie_expires,180*86400);assert.equal(config.cookie_update,false);
   assert.equal(config.allow_google_signals,false);
   manager.setChoice('denied');assert.equal(e.window['ga-disable-'+ANALYTICS_ID],true);
@@ -65,4 +65,12 @@ test('public terms and purchase snapshot share the new version and the same rene
   assert.ok(CONTRACT_TERMS.terms.some(row=>row.it.includes('Gestisci rinnovo e fatture su Stripe')));
   assert.ok(CONTRACT_TERMS.terms.some(row=>row.it.includes('non equivalgono a incassi verificati')));
   assert.ok(read('privacy.html').includes('id="cookies"'));
+});
+
+test('private path variants and malformed encodings never load analytics',()=>{
+  for(const path of ['/%6Cogin/', '//dashboard/', '/Guest-Report/', '/login%2Freset', '/%ZZ', '/%256cogin/']){
+    const e=environment(path);
+    createAnalyticsConsent({...e,clock:()=>now}).setChoice('granted');
+    assert.equal(e.scripts.length,0,path);
+  }
 });
