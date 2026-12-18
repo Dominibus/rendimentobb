@@ -38,3 +38,23 @@ jobs:
           python3 -m unittest discover -s tests -p 'rc218_omi.py'
           python3 -m unittest discover -s tests -p 'rc217_tourism.py'
 
+  isolated-billing:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci && npm ci --prefix security-tests
+      - working-directory: security-tests
+        run: |
+          npm test
+          ./node_modules/.bin/firebase emulators:exec --only firestore,auth --project demo-rendimentobb-security --config ../staging/firebase.json "node --test staging-billing.mjs"
