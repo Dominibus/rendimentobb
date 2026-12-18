@@ -23,6 +23,8 @@ jobs:
           cache: npm
       - name: Installa le dipendenze dal lockfile
         run: npm ci
+      - name: Controlla dipendenze runtime alte e critiche
+        run: npm audit --omit=dev --audit-level=high
       - name: Regressioni Node
         run: npm test
       - name: Registro fonti (solo integrità locale)
