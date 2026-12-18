@@ -4691,6 +4691,9 @@ runPostAnalysis(result,{
     renderFreeSimulationPreview(result, {access, document, lang:window.currentLang});
     renderPropertyModeResults(window.lastAnalysisData, {window, document, access});
 
+  try {
+    window.rbTrackPublicEvent?.('simulation_rendered', {language:window.currentLang});
+  } catch { /* Optional analytics must never block the journey. */ }
     // ================= MARKET =================
     if(access.isFree){
       renderMarketBenchmark(window.currentCity);
