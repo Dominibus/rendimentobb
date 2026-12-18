@@ -3,7 +3,7 @@ import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.1.0/firebase-
 import {getAuth,signInWithCustomToken,onAuthStateChanged,signOut,browserSessionPersistence,setPersistence} from 'https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js';
 import {getFirestore,doc,onSnapshot,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js';
 import {getPlanForScope} from './account-plan.js';
-import {TERMS_VERSION} from './subscription-offer.js';
+import {TERMS_VERSION,timestampMillis} from './subscription-offer.js';
 import {CONTRACT_TERMS} from './contract-terms.js';
 
 const $ = selector => document.querySelector(selector);
@@ -32,8 +32,20 @@ $('form').onsubmit = run(async()=>{
   const {token} = await post('stage-login',{uid:$('#uid').value,access});
   await signInWithCustomToken(auth,token);
 });
-let unsubscribe;
+let unsubscribe, expiryTimer;
+function displayPlan(uid,u){
+  clearTimeout(expiryTimer);
+  if(auth.currentUser?.uid!==uid)return;
+  const now=Date.now();
+  $('#state').textContent=JSON.stringify({uid,piano:getPlanForScope(u,true,now),
+    pagamento:u.sandboxPlan,stato:u.sandboxSubscriptionStatus,disdetta:u.sandboxCancelAtPeriodEnd,
+    evento:u.sandboxLastStripeEventId,abbonamento:u.sandboxSubscriptionId},null,2);
+  // No snapshot is emitted when only time changes. Cap long waits below 2^31 ms.
+  const remaining=timestampMillis(u.sandboxTrialEndsAt)-now;
+  if(remaining>0)expiryTimer=setTimeout(()=>displayPlan(uid,u),Math.min(remaining,86400000));
+}
 onAuthStateChanged(auth,user=>{
+  clearTimeout(expiryTimer);
   unsubscribe?.();
   $('fieldset').disabled = true;
   $('form').hidden = !!user;
@@ -43,13 +55,11 @@ onAuthStateChanged(auth,user=>{
   if(!user)return;
   $('[data-action="trial"]').disabled=user.uid!=='rb-stage-trial';
   unsubscribe=onSnapshot(doc(db,'users',user.uid),{includeMetadataChanges:true},snap=>{
+    clearTimeout(expiryTimer);
     $('fieldset').disabled = !snap.exists() || snap.metadata.fromCache;
     if ($('fieldset').disabled) { $('#state').textContent='Attesa dati server'; return; }
-    const u=snap.data();
-    $('#state').textContent=JSON.stringify({uid:user.uid,piano:getPlanForScope(u,true),
-      pagamento:u.sandboxPlan,stato:u.sandboxSubscriptionStatus,disdetta:u.sandboxCancelAtPeriodEnd,
-      evento:u.sandboxLastStripeEventId,abbonamento:u.sandboxSubscriptionId},null,2);
-  },err=>{ $('fieldset').disabled=true; report(err.code); });
+    displayPlan(user.uid,snap.data());
+  },err=>{ clearTimeout(expiryTimer); $('#state').textContent='Dati non disponibili'; $('fieldset').disabled=true; report(err.code); });
 });
 $('#logout').onclick=run(()=>signOut(auth));
 $('#probe').onclick=run(async()=>{
