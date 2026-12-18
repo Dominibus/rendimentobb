@@ -21,7 +21,23 @@ Base a256ce78 invariata. Suite locale su 3aa7da24 con 2.440 test superati, zero 
 | P2-03 | Riferimento interno e classifica personale per ROI stimato IT/EN. Allineato il contenitore al grafico per città, con totale degli scenari. | Confrontare archivio, grafico e documenti in entrambe le lingue con filtri attivi. |
 | Dashboard | Evidenziata la prima voce secondo l’ordinamento esistente del centro avvisi. | Misurare il tempo per individuare la prima azione su desktop e mobile. |
 
-P3 aperti, nell’ordine dell’audit: spese mancanti e zero, Close, vista Autopilot dopo cambio lingua, stato iniziale proiezioni, precisione tariffa da Mutui, caricamento assistente, metodo score e ADR, periodo delle metriche ospiti, traduzione OMI. Mobile e Safari, scritture isolate, pagamenti sandbox e sicurezza backend richiedono prove separate. Nessun test con dati di clienti.
+### Seconda revisione · rilievi P3 di Work
+
+Modifiche sul ramo validation/pro-audit-2027 al commit c2ba8c7a. Suite locale completa con 2.443 test superati e zero esclusi. Registro fonti verificato offline. Le prove locali usano fixture. Il riscontro sul prodotto ospitato rimane aperto.
+
+| ID | Intervento | Limite o controllo residuo |
+|---|---|---|
+| 01–02 | Il dialogo lavori mostra quante righe hanno importi, distingue vuoto e zero durante la compilazione e traduce il nome accessibile della chiusura. | Lo schema storico non distingue sempre zero da assenza. Nessuna riscrittura. Verificare riapertura con dati sintetici. |
+| 03 | Il cambio lingua in demo commerciale trasferisce vista e mese validati. | Provare IT → EN → IT sul browser. Nessun trasferimento di bozze, contatti o filtro stanza. |
+| 04 | Il pannello scenari rimanda agli input prima del calcolo. | Verificare visibilità su mobile e dopo invalidazione. |
+| 05 | Tariffa equivalente a due decimali, precisione originaria conservata nel calcolo fino alla modifica manuale o allo scollegamento. | Nel campione da 30.000 € annui al 70% il campo mostra 117,42 €. Verificare anche la resa PDF. |
+| 06 | I pulsanti Autopilot PMS attendono la disponibilità dell’assistente e indicano il caricamento. | Provare connessione lenta e modulo indisponibile. Il caricamento permanente richiede ancora una gestione dell’errore. |
+| 07 | Nota espandibile sulla base dello score, sugli input e sulla natura simulata del suggerimento ADR. | Verificare la comprensione della regola con host reali. |
+| 08 | Permanenza media e ospiti distinguono il mese demo dalle confermate su tutti i periodi nel filtro reale. | Verificare più immobili e date a cavallo del mese. |
+| 09 | Traduzione della copertura OMI in risposta inglese. | Registro invariato. Verificare la risposta completa con il chatbot ospitato. |
+
+Restano separati i collaudi Mobile/Safari, scritture isolate, pagamenti sandbox e sicurezza backend. Nessun test con dati di clienti.
+
 
 ## Verifiche pubbliche dopo l’aggiornamento della rete Cloud
 
