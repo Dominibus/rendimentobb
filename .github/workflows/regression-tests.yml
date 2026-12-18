@@ -23,8 +23,10 @@ jobs:
           cache: npm
       - name: Installa le dipendenze dal lockfile
         run: npm ci
+      - name: Controlla dipendenze runtime alte e critiche
+        run: npm audit --omit=dev --audit-level=high
       - name: Regressioni Node
-        run: npm test
+        run: npm test -- --test-timeout=60000
       - name: Registro fonti (solo integrità locale)
         run: node scripts/audit-source-registry.mjs
       - name: Identità finanziarie indipendenti
