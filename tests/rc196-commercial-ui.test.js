@@ -15,9 +15,9 @@ class Element{
  find(fn){if(fn(this))return this;for(const c of this.children){const r=c.find(fn);if(r)return r;}return null;}
  querySelector(selector){const key=/data-field="([^"]+)"/.exec(selector)?.[1];return this.find(n=>key&&n.dataset.field===key);}
 }
-function setup({english=false,client=createCommercialDemoClient(),confirm=()=>true}={}){
+function setup({english=false,initialView,initialMonth,client=createCommercialDemoClient(),confirm=()=>true}={}){
  const root=new Element('main');globalThis.document={createElement:tag=>new Element(tag)};globalThis.window={confirm};
- const downloads=[],app=mountCommercialWorkspace(root,{client,english,demo:true,today:'2027-01-10',confirm,download:(csv,name)=>downloads.push({csv,name})});
+ const downloads=[],app=mountCommercialWorkspace(root,{client,english,initialView,initialMonth,demo:true,today:'2027-01-10',confirm,download:(csv,name)=>downloads.push({csv,name})});
  const field=k=>root.find(n=>n.dataset.field===k),form=k=>root.find(n=>n.dataset.form===k),click=async pattern=>{const b=root.find(n=>n.tag==='button'&&pattern.test(n.textContent));assert.ok(b,String(pattern));await b.fire('click');};return {root,app,field,form,click,downloads};
 }
 for(const english of [false,true])test('RC196 actual workspace IT/EN: load, register, reconcile, task, Autopilot, calendar and CSV '+(english?'EN':'IT'),async()=>{
@@ -78,4 +78,13 @@ for(const english of [false,true])test('RC222 signed-out workspace has no empty 
  await app.setOwner(null);
  assert.equal(panel.hidden,true);assert.equal(nav.hidden,true);
  assert.equal(panel.textContent,'');assert.equal(app.getWorkspace(),null);
+});
+
+test('demo language switch accepts a known tab and month only',async()=>{
+ for(const [initialView,initialMonth,view,month] of [['autopilot',9,'autopilot',9],['constructor',13,'overview',1]]){
+  const {app}=setup({english:true,initialView,initialMonth});
+  await app.setOwner('demo');
+  assert.equal(app.getView(),view);
+  assert.equal(app.getMonth(),month);
+ }
 });

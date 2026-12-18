@@ -16,10 +16,10 @@ test('actual Analyze importer fills all entered fields and reproduces annual rev
  const c=setup(),values=new Map(),nodes=new Map();const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',setCustomValidity(){},closest:()=>({setAttribute(){}}),addEventListener(){}});return nodes.get(id);};
  c.sessionStorage={setItem:(k,v)=>values.set(k,v),getItem:k=>values.get(k)||null,removeItem:k=>values.delete(k)};
  c.localStorage={removeItem(){}};c.window={firebaseReady:true,currentUser:{uid:'annual'},location:{pathname:'/tool/'}};c.document={getElementById:node};c.locationInput={value:'',dispatchEvent(){}};c.Event=class{};c.updateMortgageTransferSummary=()=>{};
- c.RBInvestmentJourney.write(c.sessionStorage,scenario,'annual');const src=read('js/app.js');const start=src.indexOf('function applySelectedMortgage(){');vm.runInContext(src.slice(start,src.indexOf('function updateMortgageTransferSummary()',start)),c);c.applySelectedMortgage();
+ c.RBInvestmentJourney.write(c.sessionStorage,scenario,'annual');const src=read('js/app.js');vm.runInContext(src.slice(src.indexOf('function getValueOrDefault('),src.indexOf('window.calculate = async function(')),c);const start=src.indexOf('function applySelectedMortgage(){');vm.runInContext(src.slice(start,src.indexOf('function updateMortgageTransferSummary()',start)),c);c.applySelectedMortgage();
  assert.equal(node('price').value,'150000');assert.equal(node('equity').value,'30000');assert.equal(c.locationInput.value,'Volla');
  for(const key of ['occupancy','expenses','commission','tax'])assert.equal(node(key).value,String(scenario[key]));
- assert.ok(Math.abs(Number(node('priceNight').value)*365*.7-30000)<1e-7);
+ assert.equal(node('priceNight').value,'117.42');assert.ok(Math.abs(c.getValueOrDefault('priceNight',0)*365*.7-30000)<1e-7);
  assert.equal(node('loanYears').value,'25');assert.equal(node('interestRate').value,'3.5');assert.equal(values.size,0);
 });
 test('mortgage Continue validates and writes the optional fields rather than the base scenario',()=>{

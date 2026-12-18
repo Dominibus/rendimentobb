@@ -18,6 +18,9 @@ Dashboard Analisi – RendimentoBB
 <link rel="icon" type="image/svg+xml" sizes="any" href="/img/favicon.svg?v=20261019-rc153">  
 
 <style>
+button[data-wait-autopilot]{cursor:wait;opacity:.75}
+button[data-wait-autopilot]::after{content:" · Caricamento…"}
+html:lang(en) button[data-wait-autopilot]::after{content:" · Loading…"}
 
 /* =====================================
 🔥 RENDIMENTOBB DASHBOARD PRO LEVEL
@@ -2604,9 +2607,9 @@ class="pms-section">
     <!-- Average Stay -->
     <div class="rb-kpi">
       <span
-      data-it="🛏 Permanenza media"
-      data-en="🛏 Average Stay">
-      🛏 Permanenza media
+      data-it="🛏 Permanenza media · filtro attivo"
+      data-en="🛏 Average stay · active filter">
+      🛏 Permanenza media · filtro attivo
       </span>
 
       <h3 id="pms-avgstay">0</h3>
@@ -2615,9 +2618,9 @@ class="pms-section">
     <!-- Guests -->
     <div class="rb-kpi">
       <span
-      data-it="👥 Ospiti"
-      data-en="👥 Guests">
-      👥 Ospiti
+      data-it="👥 Ospiti · filtro attivo"
+      data-en="👥 Guests · active filter">
+      👥 Ospiti · filtro attivo
       </span>
 
       <h3 id="pms-guests">0</h3>
@@ -3774,7 +3777,7 @@ Sintesi delle ipotesi salvate e del rischio del modello
 <!-- 🔥 DASHBOARD -->
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="/js/vendor/jspdf-4.2.1.umd.min.js"></script>
-<script type="module" src="/js/dashboard.js?v=2027-pro1"></script>
+<script type="module" src="/js/dashboard.js?v=2027-pro2"></script>
 
 <!-- 🔥 CHART -->
 <script src="/js/vendor/chart-4.5.1.umd.min.js"></script>
@@ -4032,7 +4035,7 @@ Salva
     <h2 id="renovation-modal-title" style="margin:0;"><span class="rb-brand-icon rb-brand-icon--works" aria-hidden="true"></span> <span data-it="Piano di ristrutturazione" data-en="Renovation plan">Piano di ristrutturazione</span></h2>
     <div id="renovation-property-name" style="margin-top:5px;color:#64748b;font-size:13px;"></div>
   </div>
-  <button type="button" onclick="closeRenovationModal()" aria-label="Close" style="border:0;background:#f1f5f9;border-radius:10px;width:38px;height:38px;cursor:pointer;font-size:18px;">×</button>
+  <button type="button" id="renovation-close" onclick="closeRenovationModal()" aria-label="Chiudi" style="border:0;background:#f1f5f9;border-radius:10px;width:38px;height:38px;cursor:pointer;font-size:18px;">×</button>
 </div>
 
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;">
