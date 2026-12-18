@@ -1,5 +1,7 @@
 # RendimentoBB · decisione di rilascio del 18 dicembre 2026
 
+[Aggiornamento 2027 · candidato, prove, limiti Pro e dati per canale](VALIDAZIONE-2027.md)
+
 **Vendite sospese.** Il trial scade correttamente nei test locali. Prima di aprire le vendite servono conferma sullo staging ospitato, infrastruttura commerciale, convalida legale e revisione del titolare. [Misurazione e piano editoriale](CRESCITA.md) · [Controllo ripetibile](monitor.py).
 
 ## Stato ricostruito

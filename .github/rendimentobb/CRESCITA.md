@@ -1,5 +1,7 @@
 # Cruscotto commerciale e calendario · 18 dicembre 2026
 
+[Aggiornamento 2027 · candidato, prove, limiti Pro e dati per canale](VALIDAZIONE-2027.md)
+
 [Report privato OpenSEO](https://app.openseo.so/p/acb38ed2-6d12-4ef0-ac61-3a460a89ae9c/reports/49a0f30f-4a3a-4162-a4d7-3e7bd638a517) · [30 bozze](calendario.csv)
 
 ## Settimana operativa
