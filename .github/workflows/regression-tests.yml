@@ -1,7 +1,7 @@
 name: Regressioni prodotto
 on:
   push:
-    branches: [main]
+    branches: [main, 'validation/pro-audit-2027', 'maintenance/rb-**']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -40,3 +40,27 @@ jobs:
           python3 -m unittest discover -s tests -p 'rc218_omi.py'
           python3 -m unittest discover -s tests -p 'rc217_tourism.py'
 
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Installa il motore di prova
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps "$ENGINE"
+      - name: Percorsi IT ed EN su quattro larghezze con dati sintetici
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: python .github/rendimentobb/collaudo_browser.py --engine "$ENGINE"

@@ -1,0 +1,77 @@
+"""Eseguire dalla radice del candidato con Playwright Python e Chromium."""
+import mimetypes
+import argparse
+import os
+import shutil
+from pathlib import Path
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright, expect
+
+BASE = 'http://localhost:8666'
+ROOT = Path.cwd()
+
+
+def serve(route):
+    url = urlparse(route.request.url)
+    if url.netloc != 'localhost:8666' or route.request.method != 'GET':
+        return route.abort()
+    path = (ROOT / url.path.lstrip('/')).resolve()
+    if path.is_dir():
+        path = (path / 'index.html').resolve()
+    if not path.is_relative_to(ROOT) or not path.is_file():
+        return route.fulfill(status=404, body='')
+    route.fulfill(path=path, content_type=mimetypes.guess_type(str(path))[0] or 'application/octet-stream')
+
+
+def smoke(browser, width):
+    page = browser.new_page(viewport={'width': width, 'height': 844},
+                            service_workers='block', locale='it-IT')
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.route('**/*', serve)
+    page.set_default_timeout(5000)
+    page.goto(BASE + '/gestione-commerciale/?demo=1&discard=1')
+    page.get_by_role('button', name='Rifiuta analytics').click()
+    period = page.locator('[data-field=period]')
+    period.select_option('9')
+    page.locator('.cw-tabs').get_by_text('Autopilot', exact=True).click()
+    for lang, prefix in [('en', '/en'), ('it', '')]:
+        if width < 600:
+            page.locator('#rb-burger').click()
+        page.locator(f'[data-lang={lang}]:visible').first.click()
+        expect(page).to_have_url(BASE + prefix + '/gestione-commerciale/?demo=1&view=autopilot&month=9')
+        expect(page.locator('.cw-tabs [aria-current=page]')).to_have_text('Autopilot')
+        expect(period).to_have_value('9')
+        assert page.locator('body').evaluate('e=>e.scrollWidth') <= width
+    page.goto(BASE + '/immobili/candidati/')
+    for key, value in dict(reference='T1', city='Roma', price='150000', sqm='70').items():
+        page.locator('#candidate-input-' + key).fill(value)
+    page.locator('#candidate-manual button').first.click()
+    link = page.locator('#candidate-rows a[href^="/tool/"]').first
+    page.once('dialog', lambda dialog: dialog.dismiss())
+    link.click()
+    expect(link).to_be_visible()
+    page.once('dialog', lambda dialog: dialog.accept())
+    link.click()
+    expect(page.locator('#price')).to_have_value('150000')
+    expect(page).to_have_url(BASE + '/tool/?from=candidate')
+    assert len(page.context.pages) == 1
+    page.locator("#rb-analysis-insights > summary").click()
+    page.locator("[data-tool-tab=scenarios]").click()
+    expect(page.locator("#scenario-start a")).to_be_visible()
+    assert page.locator('body').evaluate('e=>e.scrollWidth') <= width
+    assert not errors, errors
+    page.context.close()
+    print(f'OK {width}px · IT/EN/IT · Autopilot · mese 9 · annulla e trasferisci')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--engine", choices=["chromium", "webkit"], default="chromium")
+    args = parser.parse_args()
+    with sync_playwright() as pw:
+        browser = (pw.webkit.launch() if args.engine == "webkit" else pw.chromium.launch(executable_path=None if os.getenv("GITHUB_ACTIONS") else shutil.which("chromium")))
+        print(args.engine, browser.version)
+        for width in [1366, 1280, 390, 360]:
+            smoke(browser, width)
+        browser.close()
