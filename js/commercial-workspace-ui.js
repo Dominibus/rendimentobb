@@ -36,7 +36,9 @@ export function mountCommercialWorkspace(root,{client,english=false,demo=false,i
  function rememberDraft(){if(view==='scenario'&&planner?.getResult())scenarioDraft=planner.getModel();}
  function guard(){return !dirty||confirm(t('Ci sono modifiche non salvate. Lasciarle e continuare?','There are unsaved changes. Discard them and continue?'));}
  async function call(operation,values={}){
-  if(busy)return;const loading=t('Operazione in corso…','Operation in progress…');say(loading);busy=true;const epoch=generation;root.setAttribute('aria-busy','true');
+  if(busy)return;const loading=operation==='list'&&canWrite===null
+   ? t('Verifica del piano e caricamento dell’archivio…','Checking your plan and loading the archive…')
+   : t('Operazione in corso…','Operation in progress…');say(loading);busy=true;const epoch=generation;root.setAttribute('aria-busy','true');
   try{const result=await client(operation,values);if(epoch!==generation)return null;return result;}
   catch(e){if(epoch===generation)say(errors[e.message]||errors[e.code]||t('Controlla i dati: operazione non confermata.','Review the data: operation not confirmed.'),true);return null;}
   finally{if(epoch===generation){busy=false;root.setAttribute('aria-busy','false');if(status.textContent===loading)say('');}}
@@ -52,7 +54,7 @@ export function mountCommercialWorkspace(root,{client,english=false,demo=false,i
   if(workspace)controls.append(button(t('Esporta copia dei dati','Export data copy'),()=>download(JSON.stringify(workspace,null,2),'RendimentoBB-commercial-'+workspace.id+'.json')));
   controls.append(button(t('Ricarica archivio','Reload archive'),async()=>{if(guard())await refresh();},busy));header.append(controls);
   if(workspace)note(header,`${workspace.name} · ${t('anno','year')} ${workspace.scenario.year} · ${t('revisione','revision')} ${workspace.version} · ${workspace.operating?t('gestione confermata','confirmed operations'):t('solo simulazione','simulation only')}`);
-  if(!canWrite){note(header,errors.plan_required);trialLink();}
+  if(canWrite===false){note(header,errors.plan_required);trialLink();}
  }
  function render(){
   planner=null;renderHeader();nav.replaceChildren();content.replaceChildren();
@@ -135,7 +137,7 @@ export function mountCommercialWorkspace(root,{client,english=false,demo=false,i
   const form=el('form');form.dataset.form='autopilot';const q=formField(form,t('Chiedi ad Autopilot','Ask Autopilot'),'question');q.maxLength=500;const submit=el('button',t('Chiedi','Ask'));submit.type='submit';form.append(submit);form.addEventListener('submit',event=>{event.preventDefault();if(form.reportValidity())answer(q.value);});content.append(form,output);
  }
  async function refresh(){const selected=workspace?.id;const result=await call('list');if(!result)return;spaces=result.workspaces;canWrite=result.canWrite;const id=selected||spaces[0]?.id;if(id){const detail=await call('get',{workspaceId:id});if(!detail)return;workspace=detail.workspace;canWrite=detail.canWrite??canWrite;if(!selected)view=demo&&Object.hasOwn(views,initialView)?initialView:'overview';}else workspace=null;scenarioDraft=null;setDirty(false);render();}
- async function setOwner(next){generation++;owner=next;calendarRoom='';busy=false;workspace=null;spaces=[];canWrite=false;scenarioDraft=null;setDirty(false);say('');render();if(owner)await refresh();}
+ async function setOwner(next){generation++;owner=next;calendarRoom='';busy=false;workspace=null;spaces=[];canWrite=null;scenarioDraft=null;setDirty(false);say('');render();if(owner)await refresh();}
  function importDraft(model){if(!owner)return false;if(!guard())return false;workspace=null;scenarioDraft=structuredClone(model);view='scenario';render();setDirty(true);say(t('Scenario importato come bozza: crea lo spazio per salvarlo.','Scenario imported as a draft: create a space to save it.'));return true;}
  render();return {setOwner,refresh,importDraft,getWorkspace:()=>structuredClone(workspace),getView:()=>view,getMonth:()=>month,isDirty:()=>dirty,destroy:()=>{generation++;owner=null;workspace=null;spaces=[];root.replaceChildren();}};
 }

@@ -88,3 +88,16 @@ test('demo language switch accepts a known tab and month only',async()=>{
   assert.equal(app.getMonth(),month);
  }
 });
+for(const english of [false,true])test('pending plan does not advertise an upgrade before archive permissions arrive '+english,async()=>{
+ for(const canWrite of [true,false]){
+  let resolve;
+  const {root,app}=setup({english,client:()=>new Promise(done=>{resolve=done;})});
+  const ready=app.setOwner('test');
+  const restricted=english?/Reading is available/:/Lettura disponibile/;
+  assert.match(root.textContent,english?/Checking your plan/:/Verifica del piano/);
+  assert.doesNotMatch(root.textContent,restricted);
+  resolve({workspaces:[],canWrite});
+  await ready;
+  assert.equal(restricted.test(root.textContent),!canWrite);
+ }
+});
