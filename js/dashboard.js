@@ -10,7 +10,7 @@ import {bookingIdentityHTML} from './booking-export.js?v=20261023-rc191';
 import {installBookingTools} from './booking-tools.js?v=20261023-rc191';
 import {pmsStartGuideHTML} from './pms-start-guide.js?v=20261019-rc154';
 import {managePMSChartLayout} from './pms-chart-layout.js?v=20261015-rc138';
-import {buildReportContext} from './report-provenance.js?v=20261023-rc191';
+import {buildReportContext,reportCatalogue} from './report-provenance.js?v=20261023-rc191';
 import {ownedPMSReport,pmsReviewHTML,demoPMSReviewHTML} from './pms-review.js?v=20261023-rc191';
 import {showPropertyPerformance} from './property-performance-dialog.js?v=20261023-rc191';
 import {canExportPMSReport,buildPMSOperationalReport,renderPMSOperationalPDF} from './pms-operational-report.js?v=20261023-rc191';
@@ -3457,9 +3457,20 @@ async function handleReportClick(){
   }
   // Non procedere se la sessione è cambiata durante la lettura asincrona.
   if(auth.currentUser?.uid !== reportOwner || window.currentUser?.uid !== reportOwner || !canExportPMSReport(window.currentUser,window.getUserAccess?.()||{})) return;
+  const choices = [data, ...(window.dashboardSimulations || []).filter(item => item !== data)];
+  if(!analysisId && reporting){
+    const linked = new Set(reportCatalogue(reporting,reportOwner)
+      .filter(entry => entry.linkState === 'linked').map(entry => entry.id));
+    const index = choices.findIndex(item => {
+      const amount = Number(item.propertyPrice ?? item.price);
+      return linked.has(item.id) && Number.isFinite(amount) &&
+        (amount > 0 || (amount === 0 && (item.propertyMode === 'owned' || item.assumptions?.source === 'owned_property')));
+    });
+    if(index > 0) choices.unshift(...choices.splice(index,1));
+  }
   window.RBReportCache.write(
     reportOwner,
-    [data, ...(window.dashboardSimulations || []).filter(item => item !== data)],
+    choices,
     {generatedAt: new Date().toISOString(), ...(reportPMS ? {pms: reportPMS} : {}), ...(reporting?{reporting}:{})},
     sessionStorage, localStorage
   );

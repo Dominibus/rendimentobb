@@ -37,7 +37,7 @@ export function mountReportIntegration({context,ownerUid,analysisId,allowed,onCh
  const output=document.getElementById('operational-report');
  if(output)output.style.scrollMarginTop='120px';
  show.onclick=()=>{if(allowed())output?.scrollIntoView?.({behavior:'smooth',block:'start'});};
- download.onclick=()=>{if(allowed()&&(!selector||selector.value!==''))window.generatePDF?.();};
+ download.onclick=()=>{if(!download.disabled&&allowed()&&(!selector||selector.value!==''))window.generatePDF?.();};
  const period=()=>{const [year,m]=month.value.split('-').map(Number);return reportPeriod({mode:mode.value,month:month.value,year,quarter:Math.ceil(m/3),start:from.value,end:to.value});};
  function reports(){
   if(!allowed())throw Error('REPORT_ACCESS_CHANGED');
@@ -54,7 +54,9 @@ export function mountReportIntegration({context,ownerUid,analysisId,allowed,onCh
  function render(lang=state.lang){
   state.lang=lang;const t=(it,en)=>lang==='en'?en:it;
   if(!allowed()){host.remove();if(output)output.replaceChildren();return;}
-  const needsSelection=!!selector&&selector.value==='';download.disabled=needsSelection;show.disabled=needsSelection;
+  const needsSelection=!!selector&&selector.value==='';const bottom=document.getElementById('report-download-bottom');
+  const disablePDF=value=>{download.disabled=value;if(bottom)bottom.disabled=value;};
+  disablePDF(needsSelection);show.disabled=needsSelection;
   feedback.textContent=needsSelection?t('Seleziona un’analisi nel menu qui sopra per aprire il documento desiderato.','Select an analysis in the menu above to open the required document.'):includeAll.checked?t('Ambito attivo: tutte le proprietà PMS. Il PDF include anche gli altri immobili.','Active scope: all PMS properties. The PDF also includes the other properties.'):entry?.linkState==='linked'?t('Ambito attivo: solo ','Active scope: only ')+entry.name:t('Solo simulazione: nessun dato PMS attribuito a un immobile.','Simulation only: no PMS data attributed to a property.');
   labels.forEach(([el,it,en])=>el.textContent=t(it,en));
   title.textContent=t('Quale analisi stai leggendo','Which analysis you are reading');origin.textContent=provenanceLabel(entry,lang);
@@ -82,7 +84,7 @@ export function mountReportIntegration({context,ownerUid,analysisId,allowed,onCh
     for(const p of r.renovations)make(output,'p',p.propertyName+' | '+t('Budget: ','Budget: ')+num(p.plannedTotal)+' EUR | '+t('Spese inserite: ','Entered spending: ')+num(p.actualSpent)+' EUR');
     if(!r.renovations.length)make(output,'p',t('Nessun piano registrato per questo ambito.','No plan recorded for this scope.'));
    }
-  }catch{make(output,'p',t('Periodo non valido o accesso cambiato. Correggi le date (massimo tre anni) e riprova.','Invalid period or access changed. Correct the dates (maximum three years) and retry.'));}
+  }catch{disablePDF(true);make(output,'p',t('Periodo non valido o accesso cambiato. Correggi le date (massimo tre anni) e riprova.','Invalid period or access changed. Correct the dates (maximum three years) and retry.'));}
  }
  for(const input of [mode,month,from,to,includeAll])input.addEventListener('change',()=>render());
  filter.addEventListener('change',()=>{onChoicesChanged();render();});
