@@ -28,6 +28,7 @@ def check_width(page, width):
     page.evaluate("document.fonts.ready")
     sizes = page.evaluate("""() => ({
         body: document.body.scrollWidth, root: document.documentElement.scrollWidth,
+        overflow: [...document.body.querySelectorAll('*')].filter(e => e.clientWidth && e.scrollWidth > e.clientWidth+1 && !e.closest('#rb-mobile')).slice(0,10).map(e=>[e.tagName,e.id,String(e.className).slice(0,30),e.scrollWidth,e.clientWidth]),
         wide: [...document.body.querySelectorAll('*')].filter(e => !e.closest('#rb-mobile') && e.getBoundingClientRect().right > innerWidth + 0.5)
             .slice(0,12).map(e => [e.tagName,e.id,String(e.className).slice(0,45),Math.round(e.getBoundingClientRect().right)])
     })""")
