@@ -68,3 +68,16 @@ class TestReview(unittest.TestCase):
             review.review(b'changed',Path(tmp),report)
             self.assertEqual(report['changed'],1)
             self.assertFalse(json.loads((Path(tmp)/'candidate.json').read_text())['published'])
+
+    def test_transient_failure_retried_once(self):
+        with patch.object(review,'download',side_effect=[TimeoutError(),b'zip']) as get, patch.object(review.time,'sleep') as sleep:
+            self.assertEqual(review.fetch(),b'zip')
+            self.assertEqual(get.call_count,2)
+            sleep.assert_called_once_with(10)
+
+    def test_permanent_failure_not_retried(self):
+        error = review.urllib.error.HTTPError(review.etl.SOURCE,403,'denied',{},None)
+        with patch.object(review,'download',side_effect=error) as get:
+            with self.assertRaises(review.urllib.error.HTTPError):
+                review.fetch()
+            self.assertEqual(get.call_count,1)

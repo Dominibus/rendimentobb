@@ -6,7 +6,9 @@ import importlib.util
 import io
 import json
 import tempfile
+import urllib.error
 import urllib.request
+import time
 import zipfile
 from pathlib import Path
 
@@ -29,13 +31,26 @@ class DirectOnly(urllib.request.HTTPRedirectHandler):
         raise ValueError('Unexpected redirect')
 
 
-def fetch():
+def download():
     req = urllib.request.Request(etl.SOURCE, headers={'User-Agent':'RendimentoBB-source-review/2.0'})
-    with urllib.request.build_opener(DirectOnly).open(req, timeout=90) as response:
+    with urllib.request.build_opener(DirectOnly).open(req, timeout=30) as response:
         payload = response.read(40_000_001)
     if len(payload) > 40_000_000:
         raise ValueError('Archive size limit')
     return payload
+
+
+def fetch():
+    for attempt in range(2):
+        try:
+            return download()
+        except urllib.error.HTTPError as error:
+            if attempt or error.code not in (502,503,504):
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if attempt:
+                raise
+        time.sleep(10)
 
 
 def workbook(payload):
@@ -107,10 +122,15 @@ def main(out):
         review(fetch(), out, report)
     except Exception as exc:
         report.update(status='check_failed', requiresReview=True, error=type(exc).__name__)
+        if isinstance(exc, urllib.error.HTTPError):
+            report['httpStatus'] = exc.code
+        elif isinstance(exc, urllib.error.URLError):
+            report['networkCause'] = type(exc.reason).__name__
         if type(exc) is ValueError and str(exc).startswith('New year'):
             report['reason'] = 'methodology_review'
     (out/'tourism-source.json').write_text(json.dumps(report, indent=2)+'\n')
-    print(json.dumps(report))
+    if __name__ == '__main__':
+        print(json.dumps(report))
     return int(report['status']=='check_failed')
 
 
