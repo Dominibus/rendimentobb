@@ -12,7 +12,18 @@ const groups={issues:t('Segnalazione','Issue'),overdue:t('Arretrata','Overdue'),
 let bookings=createDemoBookings(),selectedId='demo-2';
 const selected=()=>bookings.find(b=>b.id===selectedId);
 function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;}
-function notify(message){$('demo-pms-status').textContent=message;}
+function clearNext(){ $('demo-next').replaceChildren(); }
+function offerNext(){
+ const tasks=demoTasks(bookings,$('demo-task-filter').value);
+ const next=tasks[0];
+ if(!next)return;
+ const booking=bookings.find(b=>b.id===next.bookingId);
+ const button=node('button',t('Apri priorità','Open priority')+' · '+labels[next.code]+' · '+guest(booking),'bb-btn secondary');
+ button.type='button';
+ button.addEventListener('click',()=>choose(next.bookingId,next.code));
+ $('demo-next').append(button);
+}
+function notify(message){clearNext();$('demo-pms-status').textContent=message;}
 function choose(id,code){
  selectedId=id;populate();render();
  if(code){const section=$(code==='authority'||code==='documents'?'demo-documents':`demo-${code}`);if(section)section.open=true;}
@@ -75,7 +86,9 @@ function populate(){
  $('demo-issue-status').disabled=!b.guestIssue.active;$('demo-issue-status').value=b.guestIssue.status??'open';
  $('demo-season').value='auto';taxPreview();pricePreview();
 }
-$('demo-task-filter').addEventListener('change',render);
+$('demo-task-filter').addEventListener('change',()=>{clearNext();render();});
+$('demo-booking-form').addEventListener('input',clearNext);
+$('demo-booking-form').addEventListener('change',clearNext);
 $('demo-taxable').addEventListener('input',taxPreview);
 $('demo-season').addEventListener('change',pricePreview);
 $('demo-price-apply').addEventListener('click',()=>{
@@ -90,9 +103,11 @@ $('demo-booking-form').addEventListener('submit',event=>{
  try{
   const values={status:$('demo-booking-status').value,totalAmount:$('demo-total').value,documentsReceived:$('demo-documents-received').value,authorityStatus:$('demo-authority').value,taxableGuests:$('demo-taxable').value,taxStatus:$('demo-tax-status').value,cleaningStatus:$('demo-cleaning-status').value,issueStatus:$('demo-issue-status').value};
   const cleaningCompleted=selected().cleaning.status!=='completed'&&values.cleaningStatus==='completed';
+  const before=demoTasks(bookings).length;
   const updated=updateDemoBooking(selected(),values);bookings=bookings.map(b=>b.id===selectedId?updated:b);render();
   $('demo-stay-summary').textContent=`${date(updated.checkin)} → ${date(updated.checkout)} · ${updated.guests} ${t('ospiti','guests')} · ${labels[updated.status]}`;
-  notify((cleaningCompleted?t('Pulizia completata · ','Cleaning completed · ')+guest(updated)+'. ':'')+t('Salvato nella demo. Calendario, KPI e attività aggiornati. Nessun dato inviato o salvato sul tuo account.','Saved in the demo. Calendar, KPIs and tasks updated. No data sent or saved to your account.'));
+  notify((cleaningCompleted?t('Pulizia completata · ','Cleaning completed · ')+guest(updated)+'. ':'')+t('Salvato nella demo. Calendario, KPI e attività aggiornati. Nessun dato inviato o salvato sul tuo account.','Saved in the demo. Calendar, KPIs and tasks updated. No data sent or saved to your account.')+' '+t('Attività aperte','Open tasks')+': '+before+' → '+demoTasks(bookings).length+'.');
+  offerNext();
  }catch(error){notify(error.message==='authority_requires_documents'?t('Prima di indicare la comunicazione completata, registra tutti i documenti ricevuti. Nessun invio viene effettuato dalla demo. Nessuna modifica salvata.','Before marking reporting complete, record all received documents. The demo sends nothing to authorities. No changes saved.'):error.message==='exemption_requires_zero'?t('Per esenzione indica zero ospiti tassabili. Nessuna modifica salvata.','Exemption requires zero taxable guests. No changes saved.'):t('Controlla importi e numero di documenti/ospiti. Nessuna modifica salvata.','Check amounts and document/guest counts. No changes saved.'));}
 });
 $('demo-reset').addEventListener('click',()=>{bookings=createDemoBookings();selectedId='demo-2';$('demo-task-filter').value='all';populate();render();notify(t('Esempi ripristinati. Tutte le modifiche demo sono state azzerate.','Examples restored. All demo changes have been reset.'));});

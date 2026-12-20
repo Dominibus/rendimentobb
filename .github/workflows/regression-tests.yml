@@ -64,3 +64,6 @@ jobs:
         env:
           ENGINE: ${{ matrix.engine }}
         run: python .github/rendimentobb/collaudo_browser.py --engine "$ENGINE"
+      - name: Demo PMS in italiano e inglese
+        if: matrix.engine == 'chromium'
+        run: python .github/rendimentobb/pms_demo.py
