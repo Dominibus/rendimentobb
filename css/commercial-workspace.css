@@ -11,7 +11,15 @@
 /* RC207: the shared mobile Dashboard bar owns the fixed bottom area. */
 @media(max-width:760px){.cw-page .cw-tabs{position:static;inset:auto;border-radius:14px;grid-template-columns:repeat(3,minmax(0,1fr));box-shadow:none;margin:16px 0;padding:6px;gap:6px}.cw-page .cw-tabs button{min-height:44px;font-size:.8rem;padding:10px 6px}}
 
-@media(max-width:760px){
-  .cw-page main, .cw-page footer {overflow-wrap:anywhere}
-  .cw-page #rb-mobile.rb-mobile-menu:not(.open){display:none}
+/* Keep long workspace names inside the native picker in WebKit. */
+.cw-page main .cw-controls > label {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+}
+.cw-page main .cw-controls select {
+  max-width:100%;
+  box-sizing:border-box;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
 }
