@@ -23,7 +23,18 @@
    const path=window.location.pathname.replace(/^\/en\//,'/');
    if(!/^\/(?:immobili-commerciali|gestione-commerciale)\/$/.test(path))return;
    const params=new URLSearchParams(window.location.search);
-   const demo=params.get('demo')==='1'?'?demo=1':'';
+   let demo=params.get('demo')==='1'?'?demo=1':'';
+   if(demo && path==='/gestione-commerciale/'){
+    const root=document.querySelector('[data-commercial-workspace]');
+    if(root?.dispatchEvent){
+     const detail={};
+     root.dispatchEvent(new CustomEvent('rb:demo-navigation',{detail}));
+     if(['overview','scenario','calendar','movements','tasks','autopilot'].includes(detail.view)
+        && Number.isInteger(detail.month) && detail.month>=1 && detail.month<=12){
+      demo+='&view='+detail.view+'&month='+detail.month;
+     }
+    }
+   }
    const hash=window.location.hash;
    const safeHash=hash&&document.getElementById(hash.slice(1))?hash:'';
    // Workspace unsaved edits retain their existing beforeunload protection.

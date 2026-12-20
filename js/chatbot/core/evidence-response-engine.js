@@ -213,7 +213,7 @@
     `${en?'Last observed update':'Ultimo aggiornamento osservato'}: ${d.lastUpdate?.at||missing}`,
     `${en?'Last remote check':'Ultimo controllo remoto'}: ${missing}`,
     `${en?'Classification':'Classificazione'}: ${{official:en?'official':'ufficiale',private_provider:en?'private provider':'provider privato',internal_assumption:en?'internal assumption':'ipotesi interna',calculated:en?'calculated':'calcolato',user_supplied:en?'user supplied':'input utente',synthetic:en?'synthetic demo':'demo sintetica',editorial:en?'editorial':'editoriale'}[d.classification]||missing}`,
-    `${en?'Coverage':'Copertura'}: ${d.coverage||missing}`,
+    `${en?'Coverage':'Copertura'}: ${en && d.coverage==='20 capoluoghi; non copertura nazionale nel prodotto'?'20 regional capitals. The product does not cover all of Italy':d.coverage||missing}`,
     `${en?'Reference':'Riferimento'}: ${d.sourceURL||missing}`,
     en?'These metadata describe the current distribution, not source versions used by saved results. No live availability or newer release has been verified.':'Questi metadati descrivono la distribuzione corrente, non le versioni usate nei risultati salvati. Disponibilità live e nuove pubblicazioni non sono state verificate.'
    ].join('\n');

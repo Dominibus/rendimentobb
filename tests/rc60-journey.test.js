@@ -67,11 +67,13 @@ test('actual tool transfer waits for account state, consumes once, and derives e
  get('occupancy').value='70';get('price').value='999000';get('equity').value='999000';
  const events={};const context=vm.createContext({Intl,Number,Object,Event:class{},URLSearchParams,queueMicrotask:f=>f(),sessionStorage:store(),localStorage:store(),locationInput:null,t:it=>it,window:{firebaseReady:false,currentUser:{uid:'owner'},location:{pathname:'/tool/',search:''}},document:{getElementById:get,addEventListener:(event,fn)=>(events[event]??=[]).push(fn)}});
  vm.runInContext(helper,context);context.RBInvestmentJourney.write(context.sessionStorage,good,'owner');
- const start=app.indexOf('function applySelectedMortgage(){'),end=app.indexOf('// ================= AUTO LOAD PROPERTY =================',start);vm.runInContext(app.slice(start,end),context);
+ vm.runInContext(app.slice(app.indexOf('function getValueOrDefault('),app.indexOf('window.calculate = async function(')),context);const start=app.indexOf('function applySelectedMortgage(){'),end=app.indexOf('// ================= AUTO LOAD PROPERTY =================',start);vm.runInContext(app.slice(start,end),context);
  context.applySelectedMortgage();assert.equal(get('price').value,'999000');
  context.window.firebaseReady=true;context.applySelectedMortgage();assert.equal(get('price').value,'');assert.equal(get('equity').value,'');assert.equal(get('interestRate').value,'3.7');assert.equal(get('loanYears').value,'25');
- assert.equal(get('mortgage-transfer-summary').hidden,false);assert.ok(Math.abs(Number(get('priceNight').value)*365*.7-30000)<1e-7);
- for(const fn of events.DOMContentLoaded)fn();get('price').value='150000';get('price').listeners.input();assert.equal(get('equity').value,'30000');
+ assert.equal(get('mortgage-transfer-summary').hidden,false);assert.equal(get('priceNight').value,'117.42');assert.ok(Math.abs(context.getValueOrDefault('priceNight',0)*365*.7-30000)<1e-7);
+ for(const fn of events.DOMContentLoaded)fn();
+ get('priceNight').value='130';assert.equal(context.getValueOrDefault('priceNight',0),130);
+ get('price').value='150000';get('price').listeners.input();assert.equal(get('equity').value,'30000');
  get('equity').value='40000';get('equity').listeners.input();get('price').value='160000';get('price').listeners.input();assert.equal(get('equity').value,'40000');
  assert.equal(context.sessionStorage.getItem(context.RBInvestmentJourney.key),null);
 });

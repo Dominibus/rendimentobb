@@ -48,7 +48,12 @@ export function installCandidateWorkspace(window,document){
    const economics=add(detail,'dl');for(const f of ECONOMIC_FIELDS){add(economics,'dt',label(f,en()?'en':'it'));add(economics,'dd',c[f]===null?t('Non indicato','Not supplied'):String(c[f])+' · '+(c.origins[f]==='common'?t('Ipotesi comune applicata','Applied common assumption'):t('Dichiarato dall’utente','User declared')));}
    if(c.url){const source=add(detail,'a',t('Apri il riferimento esterno','Open external reference'));source.href=c.url;source.target='_blank';source.rel='noopener noreferrer';}
    const actions=add(tr,'td');const explain=add(actions,'button',t('Spiega ','Explain ')+c.reference);explain.type='button';explain.addEventListener('click',()=>{state.active=c.reference;publish();$('candidate-explanation').textContent=explainCandidate(r,en()?'en':'it');$('candidate-explanation').focus();});
-   const link=add(actions,'a',t('Completa in Analizza ↗','Complete in Analyse ↗'));link.href=candidateToolURL(c);link.target='_blank';link.rel='noopener noreferrer';
+   const link=add(actions,'a',t('Completa in Analizza','Complete in Analyse'));link.href=candidateToolURL(c);
+   link.addEventListener('click',event=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    if(!window.confirm(t('Aprire Analizza qui? Puoi perdere la lista temporanea. Per conservarla, annulla e scegli «Apri in nuova scheda».','Open Analyse here? You may lose the temporary list. To keep it, cancel and choose “Open in new tab”.')))event.preventDefault();
+   });
+   const separate=add(actions,'a',t('Apri in nuova scheda ↗','Open in new tab ↗'));separate.href=link.href;separate.target='_blank';separate.rel='noopener noreferrer';
    const remove=add(actions,'button',t('Rimuovi','Remove'));remove.type='button';remove.setAttribute('aria-label',t('Rimuovi ','Remove ')+c.reference);remove.addEventListener('click',()=>{epoch++;state.candidates=state.candidates.filter(x=>x.reference!==c.reference);state.selected.delete(c.reference);if(state.active===c.reference)state.active=null;state.preview=[];renderPreview();render();});
   }
   if(!visible.length){const td=add(add(body,'tr'),'td',t('Nessun candidato in questa vista. Inserisci dati o cambia il filtro.','No candidates in this view. Enter data or change the filter.'));td.colSpan=8;}
