@@ -13,10 +13,15 @@
 
 /* Keep long workspace names inside the native picker in WebKit. */
 .cw-page main .cw-controls > label {
+  overflow:hidden;
+  overflow-wrap:anywhere;
+  padding:4px;
+  box-sizing:border-box;
   display:grid;
   grid-template-columns:minmax(0,1fr);
 }
 .cw-page main .cw-controls select {
+  outline-offset:-3px;
   max-width:100%;
   box-sizing:border-box;
   overflow:hidden;

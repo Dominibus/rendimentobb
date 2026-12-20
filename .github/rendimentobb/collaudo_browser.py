@@ -54,6 +54,11 @@ def smoke(browser, width):
         expect(page).to_have_url(BASE + prefix + '/gestione-commerciale/?demo=1&view=autopilot&month=9')
         expect(page.locator('.cw-tabs [aria-current=page]')).to_have_text('Autopilot')
         expect(period).to_have_value('9')
+        picker = page.locator('[data-field=workspace]')
+        expect(picker).to_be_visible()
+        assert picker.evaluate('e => e.offsetWidth > 100 && e.offsetWidth <= e.parentElement.clientWidth')
+        picker.focus()
+        expect(picker).to_be_focused()
         check_width(page, width)
     page.goto(BASE + '/immobili/candidati/')
     for key, value in dict(reference='T1', city='Roma', price='150000', sqm='70').items():
