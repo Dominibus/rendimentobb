@@ -67,3 +67,29 @@ jobs:
       - name: Demo PMS in italiano e inglese
         if: matrix.engine == 'chromium'
         run: python .github/rendimentobb/pms_demo.py
+
+  pro-session:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Prepara Chromium e Firebase per il collaudo isolato
+        run: |
+          npm ci --prefix security-tests
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Verifica continuità Pro e ritorno a Free con utenti sintetici
+        run: |
+          security-tests/node_modules/.bin/firebase emulators:exec --only firestore,auth --project demo-rendimentobb-security --config firebase.pro-test.json "python .github/rendimentobb/pro_session.py"
