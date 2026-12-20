@@ -63,8 +63,12 @@ def smoke(browser, width):
     page.goto(BASE + '/immobili/candidati/')
     for key, value in dict(reference='T1', city='Roma', price='150000', sqm='70').items():
         page.locator('#candidate-input-' + key).fill(value)
-    page.locator('#candidate-manual button').first.click()
+    submit = page.locator('#candidate-manual button').first
+    page.evaluate('document.fonts.ready.then(() => true)')
+    submit.evaluate("button => button.scrollIntoView({block: 'center', behavior: 'instant'})")
+    submit.click()
     link = page.locator('#candidate-rows a[href^="/tool/"]').first
+    expect(link).to_be_visible()
     page.once('dialog', lambda dialog: dialog.dismiss())
     link.click()
     expect(link).to_be_visible()
