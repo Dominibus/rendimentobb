@@ -23,6 +23,17 @@ def serve(route):
     route.fulfill(path=path, content_type=mimetypes.guess_type(str(path))[0] or 'application/octet-stream')
 
 
+def check_width(page, width):
+    page.wait_for_load_state("load")
+    page.evaluate("document.fonts.ready")
+    sizes = page.evaluate("""() => ({
+        body: document.body.scrollWidth, root: document.documentElement.scrollWidth,
+        wide: [...document.body.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > innerWidth + 0.5)
+            .slice(0,12).map(e => [e.tagName,e.id,String(e.className).slice(0,45),Math.round(e.getBoundingClientRect().right)])
+    })""")
+    assert max(sizes['body'], sizes['root']) <= width, (page.url, width, sizes)
+
+
 def smoke(browser, width):
     page = browser.new_page(viewport={'width': width, 'height': 844},
                             service_workers='block', locale='it-IT')
@@ -42,7 +53,7 @@ def smoke(browser, width):
         expect(page).to_have_url(BASE + prefix + '/gestione-commerciale/?demo=1&view=autopilot&month=9')
         expect(page.locator('.cw-tabs [aria-current=page]')).to_have_text('Autopilot')
         expect(period).to_have_value('9')
-        assert page.locator('body').evaluate('e=>e.scrollWidth') <= width
+        check_width(page, width)
     page.goto(BASE + '/immobili/candidati/')
     for key, value in dict(reference='T1', city='Roma', price='150000', sqm='70').items():
         page.locator('#candidate-input-' + key).fill(value)
@@ -59,7 +70,7 @@ def smoke(browser, width):
     page.locator("#rb-analysis-insights > summary").click()
     page.locator("[data-tool-tab=scenarios]").click()
     expect(page.locator("#scenario-start a")).to_be_visible()
-    assert page.locator('body').evaluate('e=>e.scrollWidth') <= width
+    check_width(page, width)
     assert not errors, errors
     page.context.close()
     print(f'OK {width}px · IT/EN/IT · Autopilot · mese 9 · annulla e trasferisci')
