@@ -28,7 +28,7 @@ def check_width(page, width):
     page.evaluate("document.fonts.ready")
     sizes = page.evaluate("""() => ({
         body: document.body.scrollWidth, root: document.documentElement.scrollWidth,
-        wide: [...document.body.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > innerWidth + 0.5)
+        wide: [...document.body.querySelectorAll('*')].filter(e => !e.closest('#rb-mobile') && e.getBoundingClientRect().right > innerWidth + 0.5)
             .slice(0,12).map(e => [e.tagName,e.id,String(e.className).slice(0,45),Math.round(e.getBoundingClientRect().right)])
     })""")
     assert max(sizes['body'], sizes['root']) <= width, (page.url, width, sizes)

@@ -10,3 +10,13 @@
 
 /* RC207: the shared mobile Dashboard bar owns the fixed bottom area. */
 @media(max-width:760px){.cw-page .cw-tabs{position:static;inset:auto;border-radius:14px;grid-template-columns:repeat(3,minmax(0,1fr));box-shadow:none;margin:16px 0;padding:6px;gap:6px}.cw-page .cw-tabs button{min-height:44px;font-size:.8rem;padding:10px 6px}}
+
+@media(max-width:760px){
+  .cw-page main :is(fieldset,form,.cm-fields,.cm-fields>label,.cw-controls>label,.cm-actions>button){
+    min-inline-size:0;
+    max-inline-size:100%;
+    box-sizing:border-box;
+    overflow-wrap:anywhere;
+  }
+  .cw-page main :is(input,select,textarea){max-inline-size:100%;box-sizing:border-box}
+}
