@@ -137,7 +137,7 @@ window.goToUpgradeFlow = function(){
   // 🔥 FREE / GUEST → INVESTOR
   // ===============================
   if(access.isFree || !access.isLogged){
-    window.location.href = "/#pricing-investor";
+    window.location.href = "/#pricing";
     return;
   }
 

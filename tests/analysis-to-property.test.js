@@ -22,7 +22,7 @@ function harness(){
  addDoc:async()=>{throw new Error('linked flow must use a batch');},
  loadProperties:async()=>events.push('properties'),loadPMSStats:async()=>events.push('stats'),loadDashboard:async()=>events.push('dashboard')};
  c.window.showPMSTab=tab=>events.push(tab);c.window.openPropertyEditor=async id=>events.push(['editor',id]);
- vm.createContext(c);vm.runInContext(actions+close,c);c.closePropertyModal=c.window.closePropertyModal;vm.runInContext(save,c);
+ vm.createContext(c);vm.runInContext(actions+close+slice('function updateAnalysisPreview(', 'function populatePropertyAnalysisSelect('),c);c.closePropertyModal=c.window.closePropertyModal;vm.runInContext(save,c);
  return {c,node,writes,events,alerts};
 }
 test('analysis add opens preselected form without database writes and cancel resets context',async()=>{
@@ -61,4 +61,19 @@ test('strategic add action delegates to creation while portfolio removal keeps i
  assert.equal(c.window.pendingPropertyAnalysisId,'a1');assert.equal(events.length,0);
  await c.togglePortfolioAnalysis(makeEvent({dataset:{id:'a1',active:'true',linked:'false'}}));
  assert.equal(events[0][0],'update');assert.equal(events[0][1].isPortfolio,false);
+});
+
+test('identical scenarios have distinct labels, stable values and a read-only preview',()=>{
+ const rows=[1,2].map(n=>({id:'doc'+n+'abcdef',city:'Roma',price:100000,roi:5,scenarioName:'<Casa>',scenarioDate:1700000000000}));
+ const preview={}, options=[];
+ const select={value:rows[1].id,dataset:{},replaceChildren(){options.length=0;},appendChild(o){options.push(o);},
+   get selectedOptions(){return options.filter(o=>o.value===this.value);},addEventListener(_,fn){this.change=fn;}};
+ const ui={window:{dashboardSimulations:rows},document:{getElementById:id=>({'property-analysis':select,'property-analysis-preview':preview})[id],createElement:()=>({})},
+   scenarioCreatedTime:Number,formatDate:v=>new Date(v).toISOString().slice(0,10),formatCurrency:String,formatPercent:String,t:it=>it};
+ vm.runInNewContext(slice('function updateAnalysisPreview(', 'window.closePropertyModal = function(){')+'\npopulatePropertyAnalysisSelect()',ui);
+ assert.notEqual(options[1].textContent,options[2].textContent);
+ assert.match(preview.textContent,/<Casa> · 2023-11-14 · #abcdef/);
+ assert.equal(preview.textContent,options[2].textContent);
+ assert.equal(options[1].value,rows[0].id);
+ select.value='';select.change();assert.equal(preview.textContent,'');
 });

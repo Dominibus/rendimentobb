@@ -1495,6 +1495,8 @@ container.innerHTML = buildRevenueScenarios(baseRevenue, t).map(scenario => `
 
 let currentFinancialAssumptions = null;
 function renderOccupancySensitivity(baseResult, inputs){
+ const start=document.getElementById("scenario-start");
+ if(start) start.hidden=investmentAnalysisState.getState().status==="current";
  const container=document.getElementById("occupancy-sensitivity");
  if(!container)return;
  const access=window.getUserAccess?.()||{};
@@ -3406,6 +3408,8 @@ function getValue(id){
 // Preserva lo zero inserito dall'utente e usa il fallback solo per campi
 // assenti, vuoti o non numerici.
 function getValueOrDefault(id, fallback){
+  const nightly = window.rbImportedMortgage?.nightly;
+  if(id==="priceNight" && nightly && document.getElementById(id)?.value===nightly.display) return nightly.exact;
   const el = document.getElementById(id);
   if(!el) return fallback;
 
@@ -4976,61 +4980,9 @@ function renderCashflowProjection(annualCashflow){
     );
 }
 
-// ================= TOOL DETAIL TABS =================
-function initToolDetailTabs(){
-
-  const tabs =
-    document.querySelectorAll("[data-tool-tab]");
-
-  const panels =
-    document.querySelectorAll("[data-tool-panel]");
-
-  if(!tabs.length || !panels.length){
-    return;
-  }
-
-  tabs.forEach((tab) => {
-
-    tab.addEventListener("click", () => {
-
-      const target =
-        tab.dataset.toolTab;
-
-      tabs.forEach((item) => {
-        const active = item === tab;
-        item.classList.toggle("is-active", active);
-        item.setAttribute(
-          "aria-selected",
-          String(active)
-        );
-      });
-
-      panels.forEach((panel) => {
-        const active =
-          panel.dataset.toolPanel === target;
-
-        panel.classList.toggle("is-active", active);
-        panel.hidden = !active;
-      });
-
-      if(
-        target === "scenarios" &&
-        window.cashflowProjectionChart
-      ){
-        requestAnimationFrame(() => {
-          window.cashflowProjectionChart.resize();
-        });
-      }
-
-    });
-
-  });
-}
-
 // ================= AUTO INIT =================
 document.addEventListener("DOMContentLoaded", ()=>{
 
-  initToolDetailTabs();
 
   // ================= INIT BASE =================
   setTimeout(renderCityROIChart, 300);
@@ -7523,7 +7475,11 @@ function applySelectedMortgage(){
   }
   const occupancy = Number(document.getElementById("occupancy").value);
   const equivalent = RBInvestmentJourney.equivalentNight(scenario.income, occupancy);
-  if(equivalent !== null) document.getElementById("priceNight").value = String(equivalent);
+  if(equivalent !== null){
+    const field = document.getElementById("priceNight");
+    field.value = equivalent.toFixed(2);
+    window.rbImportedMortgage.nightly = {exact:equivalent,display:field.value};
+  }
   document.getElementById("interestRate").closest("details")?.setAttribute("open", "");
   updateMortgageTransferSummary();
 }
@@ -7546,7 +7502,7 @@ function updateMortgageTransferSummary(){
     if(data.amount > price && imported.linkedPrincipal) note += " " + t("Il mutuo supera il prezzo: verifica gli importi.", "Loan exceeds the purchase price: check the amounts.");
   }
   if(price > 0 && equity === 0) note += " " + t("Finanziamento al 100%: ROI equity e recupero del capitale proprio non applicabili. Valuta cashflow e servizio del debito; verifica i costi accessori e le condizioni con la banca.", "100% financing: equity ROI and equity payback are not applicable. Assess cash flow and debt service; verify transaction costs and terms with the bank.");
-  const revenue = Number(document.getElementById("priceNight").value) * 365 * Number(document.getElementById("occupancy").value) / 100;
+  const revenue = getValueOrDefault("priceNight",0) * 365 * Number(document.getElementById("occupancy").value) / 100;
   if(Math.abs(revenue - data.income) > 0.01) note += " " + t("I ricavi del modello sono stati modificati", "Model revenue has changed") + ": " + money(revenue) + ".";
   document.getElementById("mortgage-transfer-note").textContent = note;
 }
@@ -7571,6 +7527,9 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("equity").setCustomValidity("");
     if(window.rbImportedMortgage) window.rbImportedMortgage.linkedPrincipal = false;
     updateMortgageTransferSummary();
+  });
+  document.getElementById("priceNight")?.addEventListener("input",()=>{
+    if(window.rbImportedMortgage) delete window.rbImportedMortgage.nightly;
   });
   for(const id of ["priceNight", "occupancy", "interestRate", "loanYears"]) document.getElementById(id)?.addEventListener("input", updateMortgageTransferSummary);
   document.getElementById("mortgage-transfer-clear")?.addEventListener("click", () => {

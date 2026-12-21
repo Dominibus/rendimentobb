@@ -55,7 +55,7 @@ test('RC188: IT/EN demo keeps isolation and supplies matching accessible control
  const script=read('js/pms-product-demo.js'),ids=[...script.matchAll(/\$\('([^']+)'\)/g)].map(x=>x[1]);
  for(const file of ['demo/hospitality-pms/index.html','en/demo/hospitality-pms/index.html']){
   const html=read(file);for(const id of ids)assert.ok(html.includes(`id="${id}"`),`${file}: ${id}`);
-  assert.match(html,/pms-product-demo.js\?v=20261029-rc222/);assert.match(html,/pms-product-demo.css\?v=20261023-rc188/);assert.match(html,/public-shell.js/);assert.doesNotMatch(html,/bb-demo.js|firebase|chatbot.js|header.js/);
+  assert.match(html,/pms-product-demo.js\?v=20261220-next/);assert.match(html,/pms-product-demo.css\?v=20261023-rc188/);assert.match(html,/public-shell.js/);assert.doesNotMatch(html,/bb-demo.js|firebase|chatbot.js|header.js/);
   const allIds=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);assert.equal(new Set(allIds).size,allIds.length);
  }
  assert.doesNotMatch(script,/fetch\(|localStorage|sessionStorage|indexedDB|XMLHttpRequest|https:\/\//);
@@ -88,6 +88,7 @@ test('RC188: interactive buttons select bookings, complete tasks, apply price on
  for(const [id,value]of [['demo-documents-received','2'],['demo-authority','submitted'],['demo-tax-status','paid'],['demo-cleaning-status','completed'],['demo-issue-status','resolved']])el(id).value=value;
  const revenue=el('demo-revenue').textContent;
  el('demo-booking-form').trigger('submit');assert.equal(el('demo-tasks').textContent,'4');assert.equal(el('demo-revenue').textContent,revenue);
+ assert.match(el('demo-pms-status').textContent,/9 → 4/);assert.equal(el('demo-next').children.length,1);el('demo-booking-form').trigger('input');assert.equal(el('demo-next').children.length,0);
  el('demo-season').value='high';el('demo-season').trigger('change');el('demo-price-apply').trigger('click');assert.equal(el('demo-revenue').textContent,revenue);assert.notEqual(el('demo-total').value,'480');
  el('demo-booking-form').trigger('submit');assert.notEqual(el('demo-revenue').textContent,revenue);
  el('demo-reset').trigger('click');assert.equal(el('demo-tasks').textContent,'9');assert.equal(el('demo-revenue').textContent,revenue);assert.equal(el('demo-tax-status').value,'pending');assert.equal(el('demo-total').value,'480');

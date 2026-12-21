@@ -28,11 +28,18 @@ function harness(){
 }
 async function manual(h,values={}){for(const f of CANDIDATE_FIELDS)h.$('candidate-input-'+f).value=values[f]??'';await h.$('candidate-manual').emit('submit');}
 const full={reference:'C-1',city:'Roma',zone:'Nord',price:'150.000',sqm:'70',works:'0',other:'0'};
-test('manual -> criteria -> filter -> explanation -> new-tab simulator uses one stable candidate without account writes',async()=>{
+test('manual -> criteria -> filter -> explanation -> same-tab and new-tab simulator uses one stable candidate without account writes',async()=>{
  const h=harness();await manual(h,full);assert.equal(h.state.candidates.length,1);assert.equal(h.state.candidates[0].reference,'C-1');
  h.$('criterion-maxTotal').value='200.000';await h.$('candidate-criteria').emit('submit');assert.match(h.$('candidate-summary').textContent,/da approfondire: 1/);
  let action=h.$('candidate-rows').all().find(e=>e.tag==='button'&&e.textContent.startsWith('Spiega'));await action.click();assert.equal(h.w.rbCandidateWorkspace.getContext().active,'C-1');assert.match(h.$('candidate-explanation').textContent,/non è una raccomandazione/i);
- const link=h.$('candidate-rows').all().find(e=>e.tag==='a'&&e.href?.startsWith('/tool/'));assert.equal(link.target,'_blank');assert.match(link.href,/c_reference=C-1/);assert.match(link.href,/c_price=150000/);assert.doesNotMatch(link.href,/c_tax|c_priceNight/);
+ const link=h.$('candidate-rows').all().find(e=>e.tag==='a'&&e.href?.startsWith('/tool/'));assert.ok(!link.target);
+ let blocked=false;
+ h.w.confirm=()=>false;
+ await link.emit('click',{preventDefault(){blocked=true;}});assert.equal(blocked,true);
+ h.w.confirm=()=>true;blocked=false;
+ await link.emit('click',{preventDefault(){blocked=true;}});assert.equal(blocked,false);
+ const alternate=h.$('candidate-rows').all().find(e=>e.tag==='a'&&e.href===link.href&&e.target==='_blank');
+ assert.equal(alternate.rel,'noopener noreferrer');assert.match(link.href,/c_reference=C-1/);assert.match(link.href,/c_price=150000/);assert.doesNotMatch(link.href,/c_tax|c_priceNight/);
  h.$('candidate-sort').value='total:asc';await h.$('candidate-sort').emit('change');h.$('candidate-filter').value='compatible';await h.$('candidate-filter').emit('change');assert.equal(h.w.rbCandidateWorkspace.getContext().rows[0].reference,'C-1');
 });
 test('CSV preview is inert, preserves row selection on language change and commits chosen valid rows only',async()=>{

@@ -1,7 +1,7 @@
 name: Regressioni prodotto
 on:
   push:
-    branches: [main]
+    branches: [main, 'validation/pro-audit-2027', 'maintenance/rb-**']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -23,8 +23,10 @@ jobs:
           cache: npm
       - name: Installa le dipendenze dal lockfile
         run: npm ci
+      - name: Controlla dipendenze runtime alte e critiche
+        run: npm audit --omit=dev --audit-level=high
       - name: Regressioni Node
-        run: npm test
+        run: npm test -- --test-timeout=60000
       - name: Registro fonti (solo integrità locale)
         run: node scripts/audit-source-registry.mjs
       - name: Identità finanziarie indipendenti
@@ -38,3 +40,56 @@ jobs:
           python3 -m unittest discover -s tests -p 'rc218_omi.py'
           python3 -m unittest discover -s tests -p 'rc217_tourism.py'
 
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Installa il motore di prova
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps "$ENGINE"
+      - name: Percorsi IT ed EN su quattro larghezze con dati sintetici
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: python .github/rendimentobb/collaudo_browser.py --engine "$ENGINE"
+      - name: Demo PMS in italiano e inglese
+        if: matrix.engine == 'chromium'
+        run: python .github/rendimentobb/pms_demo.py
+
+  pro-session:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Prepara Chromium e Firebase per il collaudo isolato
+        run: |
+          npm ci --prefix security-tests
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Verifica continuità Pro e ritorno a Free con utenti sintetici
+        run: |
+          security-tests/node_modules/.bin/firebase emulators:exec --only firestore,auth --project demo-rendimentobb-security --config firebase.pro-test.json "python .github/rendimentobb/pro_session.py"

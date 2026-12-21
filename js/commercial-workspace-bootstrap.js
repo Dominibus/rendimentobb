@@ -1,4 +1,4 @@
-import {mountCommercialWorkspace,createCommercialDemoClient} from './commercial-workspace-ui.js?v=20261029-rc222';
+import {mountCommercialWorkspace,createCommercialDemoClient} from './commercial-workspace-ui.js?v=2027-pro4';
 import {createCommercialClient} from './commercial-workspace-client.js?v=20261025-rc196';
 import {consumeCommercialTransfer} from './commercial-transfer.js?v=20261025-rc196';
 const root=document.querySelector('[data-commercial-workspace]'),english=document.documentElement.lang==='en',demo=new URLSearchParams(location.search).get('demo')==='1';
@@ -10,8 +10,13 @@ function download(csv,name){const blob=new Blob([csv],{type:name.endsWith('.json
 function login(){try{localStorage.setItem('login_redirect',english?'/en/gestione-commerciale/':'/gestione-commerciale/');}catch{}location.assign('/login/');}
 if(demo){
  document.body.dataset.commercialMode='demo';const demoAccount=document.querySelector('[data-commercial-account]');if(demoAccount){demoAccount.textContent=english?'Sign in':'Accedi';demoAccount.onclick=login;}
- for(const b of document.querySelectorAll('[data-public-language]'))b.dataset.url+=(b.dataset.url.includes('?')?'&':'?')+'demo=1';
- app=mountCommercialWorkspace(root,{client:createCommercialDemoClient(),english,demo:true,download,onDirty:v=>dirty=v,onLogin:login});await app.setOwner('demo');
+ const params=new URLSearchParams(location.search);
+ root.addEventListener('rb:demo-navigation',event=>{
+  if(!app)return;
+  event.detail.view=app.getView();
+  event.detail.month=app.getMonth();
+ });
+ app=mountCommercialWorkspace(root,{client:createCommercialDemoClient(),initialView:params.get('view'),initialMonth:Number(params.get('month')??1),english,demo:true,download,onDirty:v=>dirty=v,onLogin:login});await app.setOwner('demo');
 }else{
  try{
   const {auth}=await import('./firebase-init.js?v=20261012-rc106');

@@ -1867,6 +1867,7 @@ debugLog(
     try{await sendMessage();}finally{autopilotRequestPending=false;}
   };
 
+  window.dispatchEvent?.(new Event("rb:pms-autopilot-ready"));
   window.rbAskProReportGuide=()=>window.rbAskPMSAutopilot('report');
 
   window.rbAskInvestmentAutopilot=async function(mode='guide'){

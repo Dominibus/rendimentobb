@@ -87,3 +87,22 @@ test('actual cashflow chart receives null/zero/negative distinctly and a visible
  assert.deepEqual(Array.from(config.data.datasets[0].data),[null,0,-120]);assert.equal(coverage.hidden,false);assert.match(coverage.textContent,/1 scenarios/);assert.match(config.data.labels[0],/N\/A/);assert.match(config.data.datasets[0].label,/cashflow/);
  ctx.window.dashboardSimulations=[{net:0}];runInNewContext('renderCashflowChart()',ctx);assert.equal(coverage.hidden,true);assert.equal(coverage.textContent,'');
 });
+
+test('simultaneous PMS writes share even the digest and send the original snapshot',async()=>{
+ const bodies=[];
+ let hashes=0;
+ const mutate=createPMSApiClient({
+   getUser:()=>user,
+   cryptoImpl:{randomUUID:()=>webcrypto.randomUUID(),subtle:{digest(...args){
+     hashes++;
+     return webcrypto.subtle.digest(...args);
+   }}},
+   fetchImpl:async(_,options)=>{bodies.push(JSON.parse(options.body));return reply();}
+ });
+ const data={code:'initial'};
+ const first=mutate('save',{data}),second=mutate('save',{data});
+ data.code='edited';
+ await Promise.all([first,second]);
+ assert.equal(hashes,1);
+ assert.deepEqual(bodies.map(body=>body.data.code),['initial']);
+});

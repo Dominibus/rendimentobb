@@ -1223,10 +1223,11 @@ value="70">
 </div>
 <p id="purchase-loan-help" data-it="Il mutuo è ricavato da prezzo meno capitale proprio. I costi mensili non devono duplicare commissioni e imposte già conteggiate separatamente." data-en="The loan is derived from price minus equity. Monthly costs should not duplicate commissions and taxes already counted separately.">Il mutuo è ricavato da prezzo meno capitale proprio. I costi mensili non devono duplicare commissioni e imposte già conteggiate separatamente.</p>
 </details>
-<p class="rb-save-disclosure" role="note" data-it="Investor e Pro: il salvataggio automatico viene confermato dal messaggio sotto i risultati. I dati restano simulazioni, non immobili confermati. Free: risultati disponibili nella sessione." data-en="Investor and Pro: automatic saving is confirmed by the message below the results. Results remain simulations, not confirmed properties. Free: results are available in the session.">Investor e Pro: il salvataggio automatico viene confermato dal messaggio sotto i risultati. I dati restano simulazioni, non immobili confermati. Free: risultati disponibili nella sessione.</p>
+
 
         <label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:13px;color:#475569"><input id="analysis-reminder-consent" type="checkbox" style="margin-top:3px"><span data-it="Voglio ricevere fino a due promemoria email su questa analisi. Facoltativo: conferma dalla mail del riepilogo; puoi interromperli dal link nelle email." data-en="Send me up to two email reminders about this analysis. Optional: confirm from the summary email; stop them using the email link.">Voglio ricevere fino a due promemoria email su questa analisi. Facoltativo: conferma dalla mail del riepilogo; puoi interromperli dal link nelle email.</span></label>
-        <button id="analyze-btn" class="btn btn-primary" style="margin-top:10px;"
+        <p class="rb-save-disclosure" id="rb-save-note" role="note" data-it="Con Investor e Pro, il calcolo avvia il salvataggio automatico in archivio. Controlla la conferma sopra i risultati. Con Free i risultati restano nella sessione." data-en="With Investor and Pro, calculating starts an automatic save to your archive. Check the confirmation above the results. With Free, results stay in this session.">Con Investor e Pro, il calcolo avvia il salvataggio automatico in archivio. Controlla la conferma sopra i risultati. Con Free i risultati restano nella sessione.</p>
+        <button id="analyze-btn" aria-describedby="rb-save-note" class="btn btn-primary" style="margin-top:10px;"
           data-it="🚀 Analizza investimento"
           data-en="🚀 Analyze investment">
         </button>
@@ -1888,6 +1889,7 @@ style="margin-top:22px;"></div>
 
   <div id="tool-panel-scenarios" class="tool-2026-panel"
     role="tabpanel" data-tool-panel="scenarios" hidden>
+  <p id="scenario-start"><a href="#rb-analysis-inputs" data-it="Verifica i dati e premi Analizza investimento per aggiornare gli scenari del tuo piano." data-en="Check your inputs and run the analysis to update the scenarios included in your plan.">Verifica i dati e premi Analizza investimento per aggiornare gli scenari del tuo piano.</a></p>
 
 <!-- OCCUPANCY -->
 <div class="results-card investor-teaser">
@@ -2106,7 +2108,8 @@ window.updateInvestmentScore = function(score){
 
 </script>  
   
-<script type="module" src="/js/app.js?v=20261030-candidates"></script>
+<script type="module" src="/js/tool-detail-tabs.js?v=2027-pro3"></script>
+<script type="module" src="/js/app.js?v=2027-pro2"></script>
 
 <script>
 
