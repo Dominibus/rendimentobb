@@ -1,0 +1,30 @@
+from collaudo_browser import BASE, check_width, serve, sync_playwright, expect, shutil
+with sync_playwright() as pw:
+ import os
+ b=pw.chromium.launch(executable_path=None if os.getenv("GITHUB_ACTIONS") else shutil.which("chromium"))
+ for w in [1366,390,360]:
+  for lang in ['', '/en']:
+   p=b.new_page(viewport={'width':w,'height':844}, service_workers='block')
+   p.route('**/*',serve)
+   p.set_default_timeout(3000)
+   p.goto(BASE+lang+'/demo/hospitality-pms/')
+   t=p.locator('#demo-task-list button')
+   expect(t).to_have_count(9)
+   check_width(p,w)
+   t.first.click()
+   s=p.locator('#demo-issue-status')
+   expect(s).to_have_value('open')
+   s.select_option('resolved')
+   p.locator('#demo-booking-form [type=submit]').click()
+   expect(t).to_have_count(8)
+   expect(p.locator('#demo-pms-status')).to_contain_text('9 → 8')
+   nxt=p.locator('#demo-next button')
+   expect(nxt).to_be_visible()
+   nxt.click()
+   expect(nxt).to_have_count(0)
+   expect(p.locator('#demo-editor-title')).to_be_focused()
+   p.locator('#demo-reset').click()
+   expect(t).to_have_count(9)
+   expect(s).to_have_value('open')
+   print(w,lang or 'it','OK')
+   p.close()
