@@ -65,3 +65,10 @@ test('Free stays local and unavailable paid session does not claim a save', asyn
   assert.equal(await s.c.saveAnalysis({}),false);
   assert.equal(s.status.dataset.state,'notReady');assert.equal(writes,0);
 });
+test('simulator links the bilingual save notice directly to the calculation button',()=>{
+  const html=readFileSync(new URL('../tool/index.html',import.meta.url),'utf8');
+  const notice=html.match(/<p [^>]*id="rb-save-note"[^>]*>[^<]*<\/p>\s*<button id="analyze-btn" aria-describedby="rb-save-note"/);
+  assert.ok(notice);
+  assert.match(notice[0],/data-it="[^"]*salvataggio automatico[^"]*sopra i risultati[^"]*Free/);
+  assert.match(notice[0],/data-en="[^"]*automatic save[^"]*above the results[^"]*Free/);
+});

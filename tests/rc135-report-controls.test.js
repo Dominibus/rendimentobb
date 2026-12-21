@@ -14,10 +14,20 @@ function dom(){const ids=new Map();class Node{constructor(tag){this.tag=tag;this
  const root=new Node('main'),output=new Node('section'),old=new Node('div'),selector=new Node('select');output.id='operational-report';selector.id='simulationSelector';selector.value='0';old.appendChild(selector);root.appendChild(old);root.appendChild(output);return {ids,root,old,selector,output,document:{querySelector:()=>root,getElementById:id=>ids.get(id),createElement:tag=>new Node(tag)}};}
 const context={version:1,ownerUid:'owner',generatedAt:'2026-10-15T12:00:00Z',preferences:{mode:'month',month:'2026-09'},snapshot:{ownerUid:'owner',isDemo:false,portalSnapshotReady:true,propertyList:[{id:'a',name:'Residenza De Luca',analysisId:'s'},{id:'b',name:'Altra casa'}],portalBookingList:[{propertyId:'a',checkin:'2026-09-01',checkout:'2026-09-02',totalAmount:100,status:'completed'}],renovationList:[]},analyses:[{id:'s',uid:'owner',propertyId:'a',isPortfolio:true,gross:36500}]};
 for(const lang of ['it','en'])test(`${lang}: selector, scope feedback and working actions are present together above report`,()=>{
- const d=dom();globalThis.document=d.document;let downloads=0;globalThis.window={generatePDF:()=>downloads++};
+ const d=dom();d.ids.set('report-download-bottom',{});globalThis.document=d.document;let downloads=0;globalThis.window={generatePDF:()=>downloads++};
  try{const ui=mountReportIntegration({context,ownerUid:'owner',analysisId:'s',allowed:()=>true,onChoicesChanged:()=>{d.selector.value='';}});ui.render(lang);const host=d.ids.get('report-provenance');assert.equal(d.selector.parentElement,host);assert.equal(d.old.children.length,0);assert.match(d.ids.get('report-scope-feedback').textContent,/Residenza De Luca/);
  d.ids.get('report-view-results').onclick();assert.equal(d.output.scrolled,true);d.ids.get('report-download-top').onclick();assert.equal(downloads,1);
  d.ids.get('report-include-account').checked=true;d.ids.get('report-include-account').events.change();assert.match(d.ids.get('report-scope-feedback').textContent,lang==='it'?/tutte le proprietà/:/all PMS properties/);
+ const mode=d.ids.get('report-period-mode');
+ mode.value='custom';
+ d.ids.get('report-period-from').value='2026-10-10';
+ d.ids.get('report-period-to').value='2026-10-01';
+ mode.events.change();
+ for(const id of ['report-download-top','report-download-bottom'])assert.equal(d.ids.get(id).disabled,true);
+ d.ids.get('report-download-top').onclick();assert.equal(downloads,1);
+ d.ids.get('report-period-to').value='2026-10-31';
+ d.ids.get('report-period-to').events.change();
+ for(const id of ['report-download-top','report-download-bottom'])assert.equal(d.ids.get(id).disabled,false);
  d.ids.get('report-analysis-filter').events.change();assert.equal(d.ids.get('report-download-top').disabled,true);assert.equal(d.ids.get('report-view-results').disabled,true);assert.doesNotMatch(d.output.textContent,/100 EUR/);d.ids.get('report-download-top').onclick();assert.equal(downloads,1);
  }finally{delete globalThis.document;delete globalThis.window;}
 });

@@ -797,7 +797,7 @@
       "assets": [
         {
           "path": "dashboard-report/index.html",
-          "sha256": "d4a58a5284dcfe3da2d88e42cf0a5d31785f91dc09e50a07d8d7a0b5fef72c15"
+          "sha256": "7c53b1b90dc50d1fed38618c6e97b4fc04d274735858c6a207c48b8ac8de0f7e"
         },
         {
           "path": "js/chatbot/core/pms-document-evidence.js",

@@ -68,7 +68,7 @@ function route({selected='linked-rome',access={isPro:true},changeOwner=false}={}
  const source=readFileSync(new URL('../js/dashboard.js',import.meta.url),'utf8');const handler=source.slice(source.indexOf('async function handleReportClick(){'),source.indexOf('// ================= GLOBAL CLICK HANDLER',source.indexOf('async function handleReportClick(){')));
  const data=fixture(),all=data.analyses.map(a=>({...a,price:150000,equity:30000}));let written=null,notice=null;
  const window={currentUser:{uid:'owner'},dashboardSimulations:all,bestInvestmentData:all[1],getUserAccess:()=>access,rbShowSalesPause:(plan,options)=>notice={plan,options},RBReportCache:{write:(uid,simulations,context)=>written={uid,simulations,context}},location:{}};
- const ctx={window,auth:{currentUser:{uid:'owner'}},canExportPMSReport:(user,a)=>Boolean(user?.uid&&(a.isPro||a.isAdmin)),loadPMSStats:async()=>{if(changeOwner)window.currentUser={uid:'other'};},getOwnedReportPMS:async()=>data.snapshot,getDocsFromServer:async()=>({docs:data.analyses.map(a=>({id:a.id,data:()=>a}))}),query(){},collection(){},where(){},db:{},buildReportContext,sessionStorage:{},localStorage:{},URLSearchParams,Date,t:it=>it,alert:message=>{throw Error(message);},dashboardDebug(){}};
+ const ctx={window,auth:{currentUser:{uid:'owner'}},canExportPMSReport:(user,a)=>Boolean(user?.uid&&(a.isPro||a.isAdmin)),loadPMSStats:async()=>{if(changeOwner)window.currentUser={uid:'other'};},getOwnedReportPMS:async()=>data.snapshot,getDocsFromServer:async()=>({docs:data.analyses.map(a=>({id:a.id,data:()=>a}))}),query(){},collection(){},where(){},db:{},buildReportContext,reportCatalogue,sessionStorage:{},localStorage:{},URLSearchParams,Date,t:it=>it,alert:message=>{throw Error(message);},dashboardDebug(){}};
  vm.createContext(ctx);vm.runInContext(handler,ctx);return {run:()=>ctx.handleReportClick(selected),written:()=>written,notice:()=>notice,window};
 }
 test('portfolio-card route opens the explicitly chosen analysis rather than the best scenario',async()=>{
@@ -77,4 +77,18 @@ test('portfolio-card route opens the explicitly chosen analysis rather than the 
 test('Investor trial route and owner changes cannot publish a professional report handoff',async()=>{
  const free=route({access:{isInvestor:true}});await free.run();assert.equal(free.written(),null);assert.equal(free.notice().plan,'pro');assert.equal(free.notice().options.reason,'report');
  const switched=route({changeOwner:true});await switched.run();assert.equal(switched.written(),null);assert.equal(switched.window.location.href,undefined);
+});
+test('general report prefers verified PMS, explicit scenarios win, standalone fallback remains available',async()=>{
+ const general=route({selected:''});await general.run();
+ assert.equal(general.written().simulations[0].id,'linked-rome');
+ const specific=route({selected:'scenario-rome'});await specific.run();
+ assert.equal(specific.written().simulations[0].id,'scenario-rome');
+ const standalone=route({selected:''});standalone.window.dashboardSimulations=[];
+ await standalone.run();assert.equal(standalone.written().simulations[0].id,'scenario-rome');
+});
+test('Free report stays on dashboard with Pro information and no report handoff',async()=>{
+ const h=route({selected:'',access:{isLogged:true,isFree:true}});await h.run();
+ assert.equal(h.notice().plan,'pro');assert.equal(h.window.location.href,undefined);assert.equal(h.written(),null);
+ const html=readFileSync(new URL('../dashboard/index.html',import.meta.url),'utf8');
+ assert.doesNotMatch(html.split('// ================= PDF LOCK')[1].split('</script>')[0],/goToUpgradeFlow/);
 });

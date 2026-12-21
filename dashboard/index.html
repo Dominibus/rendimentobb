@@ -18,6 +18,8 @@ Dashboard Analisi – RendimentoBB
 <link rel="icon" type="image/svg+xml" sizes="any" href="/img/favicon.svg?v=20261019-rc153">  
 
 <style>
+body:not(.rb-demo-dashboard) .rb-portfolio-demo { display:none; }
+.rb-portfolio-demo { font-weight:700; color:#075746; }
 button[data-wait-autopilot]{cursor:wait;opacity:.75}
 button[data-wait-autopilot]::after{content:" · Caricamento…"}
 html:lang(en) button[data-wait-autopilot]::after{content:" · Loading…"}
@@ -3149,6 +3151,7 @@ class="dashboard-workspace-section"
 style="display:none;">
 
 <div class="analysis-card" id="portfolio-performance">
+<p class="rb-portfolio-demo" data-it="Esempio dimostrativo. Immobili e importi sono fittizi." data-en="Demo portfolio. Properties and amounts are fictional.">Esempio dimostrativo. Immobili e importi sono fittizi.</p>
 
 <div style="
 display:flex;
@@ -3762,7 +3765,7 @@ Sintesi delle ipotesi salvate e del rischio del modello
 
 <!-- 🔥 UI -->
 <script type="module" src="/js/header.js?v=20261029-rc221"></script>
-<script src="/js/ui-system.js?v=20261011-rc99" defer></script>
+<script src="/js/ui-system.js?v=2027-pro3" defer></script>
 <script src="/js/footer.js?v=20261025-rc196" defer></script>
 
 <!-- 🔥 DATA -->
@@ -3777,7 +3780,7 @@ Sintesi delle ipotesi salvate e del rischio del modello
 <!-- 🔥 DASHBOARD -->
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="/js/vendor/jspdf-4.2.1.umd.min.js"></script>
-<script type="module" src="/js/dashboard.js?v=2027-pro2"></script>
+<script type="module" src="/js/dashboard.js?v=2027-pro3"></script>
 
 <!-- 🔥 CHART -->
 <script src="/js/vendor/chart-4.5.1.umd.min.js"></script>
@@ -3844,9 +3847,7 @@ document.addEventListener("rb_plan_loaded", () => {
       ? "🔒 Unlock professional report"
       : "🔒 Sblocca report professionale";
 
-    btn.onclick = () => {
-      goToUpgradeFlow();
-    };
+    // The delegated report handler checks the current plan and opens the Pro dialog.
 
   }
 

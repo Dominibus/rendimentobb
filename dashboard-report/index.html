@@ -1148,7 +1148,7 @@ Ipotesi e indicatori espliciti
     <div>
 
       <!-- CTA -->
-      <button class="btn"
+      <button class="btn" id="report-download-bottom"
       onclick="generatePDF()"
       data-it="📥 Scarica report PDF"
       data-en="📥 Export PDF report"
@@ -3236,7 +3236,7 @@ function init(){
 
 // ================= START =================
 const reportAllowed=()=>window.currentUser?.uid===reportOwnerUid && Boolean(window.getUserAccess?.()?.isPro||window.getUserAccess?.()?.isAdmin);
-const integrationReady=import('/js/dashboard-report-integration.js?v=20261023-rc191').then(({mountReportIntegration})=>{
+const integrationReady=import('/js/dashboard-report-integration.js?v=2027-pro3').then(({mountReportIntegration})=>{
   if(!reportAllowed())return null;
   reportIntegration=mountReportIntegration({context:dashboardReportContext.reporting,ownerUid:reportOwnerUid,analysisId:canonicalSimulation.id,allowed:reportAllowed,onChoicesChanged:populateSimulations});
   reportIntegration.render(lang);populateSimulations();return reportIntegration;
