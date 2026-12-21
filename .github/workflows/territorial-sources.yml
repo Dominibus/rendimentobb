@@ -1,5 +1,7 @@
 name: Controllo mensile fonti territoriali
 on:
+  push:
+    branches: ['data/istat-review-2027']
   workflow_dispatch:
   schedule:
     - cron: '23 7 5 * *'
@@ -28,6 +30,7 @@ jobs:
           python3 -m unittest discover -s tests -p '*territorial*.py'
           python3 -m unittest discover -s tests -p 'rc203_reference_links.py'
           python3 -m unittest discover -s tests -p 'rc217_tourism.py'
+          python3 -m unittest discover -s tests -p 'tourism_review.py'
           node --test tests/rc217-tourism.test.js tests/rc218-omi.test.js
           python3 -m unittest discover -s tests -p 'rc218_omi.py'
       - name: Gate condizioni provider (acquisizione sospesa)
@@ -38,14 +41,13 @@ jobs:
           mkdir -p /tmp/rb-source-review
           node scripts/audit-source-registry.mjs > /tmp/rb-source-review/source-registry.json
       - name: Controlla collegamenti editoriali esistenti
-        if: always()
+        if: always() && github.event_name != 'push'
         run: python3 scripts/check-reference-links.py --output /tmp/rb-source-review/reference-links.json
       - name: Copertura e coerenza dei 20 capoluoghi
         if: always()
         run: node scripts/audit-territorial-coverage.mjs /tmp/rb-source-review/coverage.json
-      - name: Controllo archivio ISTAT (nessuna pubblicazione)
-        if: always()
-        run: python3 scripts/check-tourism-source.py --output /tmp/rb-source-review/tourism-source.json
+      - name: Confronto ISTAT in quarantena
+        run: python3 scripts/review-tourism.py --output-dir /tmp/rb-source-review/istat
       - name: Integrità e anzianità della fornitura OMI locale
         if: always()
         run: node scripts/audit-omi.mjs /tmp/rb-source-review/omi-integrity.json
@@ -56,9 +58,9 @@ jobs:
             echo '## Esito controllo fonti (nessuna pubblicazione)' >> "$GITHUB_STEP_SUMMARY"
             cat /tmp/rb-source-review/report.json >> "$GITHUB_STEP_SUMMARY"
           fi
-          if [ -f /tmp/rb-source-review/tourism-source.json ]; then
-            echo '## Archivio ISTAT (controllo impronta, non certificazione dei valori)' >> "$GITHUB_STEP_SUMMARY"
-            cat /tmp/rb-source-review/tourism-source.json >> "$GITHUB_STEP_SUMMARY"
+          if [ -f /tmp/rb-source-review/istat/tourism-source.json ]; then
+            echo '## Archivio ISTAT (confronto in quarantena, revisione manuale)' >> "$GITHUB_STEP_SUMMARY"
+            cat /tmp/rb-source-review/istat/tourism-source.json >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ -f /tmp/rb-source-review/omi-integrity.json ]; then
             echo '## OMI (integrità locale, ultimo semestre del provider non verificato)' >> "$GITHUB_STEP_SUMMARY"
@@ -69,5 +71,5 @@ jobs:
         with:
           name: territorial-source-review
           path: /tmp/rb-source-review/
-          retention-days: 14
+          retention-days: 35
           if-no-files-found: warn
