@@ -23,7 +23,7 @@ import {buildPMSDailyPlan} from './pms-daily-plan.js?v=20261006-rc36';
 import {createEmailVerification} from "./pms-email-verification.js?v=20261004-rc17";
 import {taskTrackingHTML,taskProgressBadge} from "./pms-task-tracking.js?v=20261004-rc16";
 import {visiblePMSTasks} from "./pms-tasks.js?v=20261004-rc15";
-import {createPMSApiClient} from "./pms-api-client.js?v=20261028-rc213";
+import {createPMSApiClient} from "./pms-api-client.js?v=launch1";
 import { evaluateAvailability, isKnownBookingStatus, canAdvanceBooking, createBookingOperationGuard } from "./pms-availability.js?v=20261004-rc12";
 import { stayNights, bookingNights as calendarBookingNights, nightsInMonth, weekendStayNights, calendarDayDifference } from "./pms-calendar.js?v=20261004-rc11";
 import { financialNumber, summarizeInvestments, interpretPortfolio, highestScenarioROI, targetEquity, scenarioCreatedTime } from "./portfolio-kpi.js?v=20261009-rc76";
@@ -921,6 +921,8 @@ const analyses = querySnapshot.docs.map(doc => {
   return {
 
     id: doc.id,
+    scenarioName: typeof data.scenarioName === "string" ? data.scenarioName.trim() : "",
+    scenarioDate: data.createdAt ?? data.createdAtClient ?? null,
     reportFieldsVersion: 1,
     propertyMode: data.propertyMode === "owned" || assumptions?.source === "owned_property" ? "owned" : "purchase",
 
@@ -1989,7 +1991,7 @@ const top = analyses.filter(data => financialNumber(data.roi) !== null)
 .sort((a,b)=> b.roi - a.roi)
 .slice(0,3);
 
-let html = `<h3>🏆 ${t("Migliori investimenti","Top investments")}</h3>`;
+let html = `<h3>🏆 ${t("I tuoi scenari per ROI stimato","Your scenarios by estimated ROI")}</h3>`;
 
 top.forEach((inv,index)=>{
 
@@ -2865,6 +2867,7 @@ if(isInvestor){
 function renderCityDistribution(analyses){
 
   const container = document.getElementById("city-distribution-chart");
+  if(typeof Chart !== "undefined") Chart.getChart?.("cityChart")?.destroy();
   if(!container) return;
 
   if(!analyses || analyses.length === 0){
@@ -2872,10 +2875,10 @@ function renderCityDistribution(analyses){
     return;
   }
 
-  const cityCount = {};
+  const cityCount = Object.create(null);
 
   analyses.forEach(a=>{
-    const city = safeCity(a.city);
+    const city = a.city || t("Città non indicata","City unspecified");
 
     if(!cityCount[city]){
       cityCount[city] = 0;
@@ -2890,6 +2893,9 @@ function renderCityDistribution(analyses){
   // 🔥 RESET CANVAS
   container.innerHTML = '<canvas id="cityChart"></canvas>';
 
+  const total = document.createElement("p");
+  total.textContent = t("Totale scenari", "Total scenarios") + ": " + analyses.length;
+  container.appendChild(total);
   const ctx = document.getElementById("cityChart").getContext("2d");
 
   new Chart(ctx,{
@@ -4336,7 +4342,7 @@ window.openPropertyFromAnalysis = async function(analysisId){
   window.openPropertyModal();
   window.pendingPropertyAnalysisId = analysis.id;
   const select = document.getElementById("property-analysis");
-  if(select) select.value = analysis.id;
+  if(select){ select.value = analysis.id; updateAnalysisPreview(select); }
   const city = document.getElementById("property-city");
   if(city) city.value = analysis.city || "";
   const name = document.getElementById("property-name");
@@ -4407,6 +4413,7 @@ window.openPropertyEditor = async function(id){
   document.getElementById("property-address").value = data.address || "";
   document.getElementById("property-price").value = data.priceNight || "";
   document.getElementById("property-analysis").value = data.analysisId || "";
+  updateAnalysisPreview(document.getElementById("property-analysis"));
 
   const touristTax = data.touristTaxConfig || {};
   document.getElementById("property-tourist-tax-enabled").value = touristTax.enabled ? "true" : "false";
@@ -4420,6 +4427,11 @@ window.openPropertyEditor = async function(id){
   const modal = document.getElementById("property-modal");
   if(modal) modal.style.display = "flex";
 };
+
+function updateAnalysisPreview(select){
+  const output = document.getElementById("property-analysis-preview");
+  if(output) output.textContent = select.value ? select.selectedOptions?.[0]?.textContent || "" : "";
+}
 
 function populatePropertyAnalysisSelect(){
 
@@ -4438,10 +4450,12 @@ function populatePropertyAnalysisSelect(){
   emptyOption.textContent = t("Solo gestione PMS", "PMS management only");
   select.appendChild(emptyOption);
 
-  analyses.forEach(data => {
+  analyses.forEach((data,index) => {
     const option = document.createElement("option");
+    const date = scenarioCreatedTime(data.scenarioDate);
+    const reference = [index + 1, data.scenarioName, date ? formatDate(date) : t("Data assente","Date unavailable"), "#" + String(data.id).slice(-6)].filter(Boolean).join(" · ");
     option.value = data.id;
-    option.textContent = `${String(data.city || "-").toUpperCase()} · ${formatCurrency(data.price)} · ROI ${formatPercent(data.roi)}`;
+    option.textContent = `${reference} · ${String(data.city || "-").toUpperCase()} · ${formatCurrency(data.price)} · ROI ${formatPercent(data.roi)}`;
     select.appendChild(option);
   });
 
@@ -4449,9 +4463,11 @@ function populatePropertyAnalysisSelect(){
     select.value = currentValue;
   }
 
+  updateAnalysisPreview(select);
   if(!select.dataset.citySync){
     select.dataset.citySync = "true";
     select.addEventListener("change", () => {
+      updateAnalysisPreview(select);
       const cityInput = document.getElementById("property-city");
       if(!cityInput || cityInput.value.trim()) return;
       const selected = (window.dashboardSimulations || [])
@@ -4631,9 +4647,13 @@ window.updateRenovationSummary = function(){
   const summary = document.getElementById("renovation-summary");
   if(!summary) return;
   const metrics = calculateRenovationMetrics();
+  document.getElementById("renovation-close")?.setAttribute("aria-label",t("Chiudi","Close"));
+  const actuals = Array.from(document.querySelectorAll("#renovation-items .renovation-item-actual"));
+  const recorded = actuals.filter(field => field.value.trim() !== "").length;
   const cards = [
     [t("Budget con imprevisti", "Budget incl. contingency"), formatCurrency(metrics.plannedTotal)],
-    [t("Speso effettivo", "Actual spent"), formatCurrency(metrics.actualSpent)],
+    [t("Spese registrate", "Recorded expenses") + " (" + recorded + "/" + actuals.length + ")",
+      recorded ? formatCurrency(metrics.actualSpent) : t("Nessuna spesa inserita","No expenses entered")],
     [t("Avanzamento", "Progress"), `${metrics.progressPercent}%`],
     [t("Ricavi annui aggiuntivi", "Additional annual revenue"), metrics.occupancy ? formatCurrency(metrics.annualRevenueUplift) : "—"],
     [t("Rendimento lordo stimato", "Estimated gross return"), metrics.occupancy && metrics.plannedTotal ? formatPercent(metrics.renovationROI) : "—"],
@@ -4846,10 +4866,12 @@ document.addEventListener("rb_language_changed", () => {
   const modal = document.getElementById("renovation-modal");
   if(!window.currentRenovationProperty || modal?.style.display !== "flex") return;
   const items = collectRenovationItems();
+  const actualInputs = Array.from(document.querySelectorAll("#renovation-items .renovation-item-actual"), input=>input.value);
   const container = document.getElementById("renovation-items");
   if(!container) return;
   container.replaceChildren();
   items.forEach(item => window.addRenovationItem(item));
+  document.querySelectorAll("#renovation-items .renovation-item-actual").forEach((input,index)=>{input.value=actualInputs[index]??"";});
   window.updateRenovationSummary();
 });
 
@@ -9313,6 +9335,8 @@ ${window.t("Dati registrati", "Recorded data")}
           <div style="text-align:center;background:rgba(16,185,129,.12);border:1px solid rgba(52,211,153,.35);border-radius:12px;padding:8px 12px;">
             <div style="font-size:10px;color:#94a3b8;">SCORE</div>
             <div style="font-size:26px;font-weight:800;color:#34d399;">${bookingScore}</div>
+            <details style="font-size:13px;text-align:left"><summary>${window.t("Come si calcola","Scoring method")}</summary>
+            ${window.t("Indice interno da 0 a 100. Parte da 50 e considera tariffa per notte, durata, ospiti, canale e pulizia. Sotto 130 € a notte, +10 € è una simulazione senza dati di domanda.","Internal index from 0 to 100. Starts at 50 and uses nightly rate, stay length, guests, channel and cleaning. Below €130 per night, +€10 is a simulation without demand data.")}</details>
           </div>
         </div>
         <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:#cbd5e1;">
@@ -10279,6 +10303,13 @@ window.rbRefreshPMSForAutopilot=async function(){
     syncedAt:data.lastBookingsSync?new Date(data.lastBookingsSync).toLocaleString(window.currentLang==='en'?'en-GB':'it-IT',{timeZone:'Europe/Rome'}):null};
 };
 
+window.addEventListener?.("rb:pms-autopilot-ready",()=>{
+  for(const button of document.querySelectorAll("[data-wait-autopilot]")){
+    button.disabled=false;
+    button.removeAttribute("aria-busy");
+    button.removeAttribute("data-wait-autopilot");
+  }
+});
 function renderPMSPortalAlerts(pmsData = {}){
   renderPMSEmailVerification();
   const container = document.getElementById("pms-portal-alerts");
@@ -10308,13 +10339,13 @@ function renderPMSPortalAlerts(pmsData = {}){
   const operationalCount = alerts.length;
   const overdueCount=alerts.filter(item=>item.dueDate && item.dueDate<today).length;
   const inProgressCount=alerts.filter(item=>item.status==='in_progress').length;
-  const autopilotButton=`<button type="button" class="pms-day-autopilot" onclick="if(window.rbAskPMSAutopilot){window.rbAskPMSAutopilot()}else{alert(window.t('L’assistente si sta caricando. Riprova tra poco.','The assistant is loading. Please retry shortly.'))}">${window.t('✦ Autopilot · Cosa gestire prima?','✦ Autopilot · What should I manage first?')}</button>`;
+  const autopilotButton=`<button type="button" class="pms-day-autopilot" ${typeof window.rbAskPMSAutopilot==="function"?"":'disabled aria-busy="true" data-wait-autopilot'} onclick="if(window.rbAskPMSAutopilot){window.rbAskPMSAutopilot()}else{alert(window.t('L’assistente si sta caricando. Riprova tra poco.','The assistant is loading. Please retry shortly.'))}">${window.t('✦ Autopilot · Cosa gestire prima?','✦ Autopilot · What should I manage first?')}</button>`;
   const preparationLabels={documents:window.t('Documenti mancanti','Missing documents'),authority:window.t('Comunicazione da verificare','Report to review'),tax:window.t('Tassa da riscuotere','Tax to collect'),cleaning:window.t('Pulizia prima dell’arrivo da completare','Pre-arrival cleaning incomplete'),issue:window.t('Segnalazione aperta','Open issue')};
   const weekHTML=`<details class="pms-week"><summary><span>${window.t('Prossimi 7 giorni · Preparazione arrivi','Next 7 days · Arrival preparation')}</span><small>${window.t(`${plan.week.arrivals.length} arrivi · ${plan.week.toPrepare} da verificare`,`${plan.week.arrivals.length} arrivals · ${plan.week.toPrepare} to review`)}</small></summary>
     <div class="pms-week-content"><p class="pms-day-caption">${plan.week.start} → ${plan.week.end} · ${window.t(`${plan.week.tasks.length} attività future in scadenza. Conteggi separati dalle attività di oggi.`,`${plan.week.tasks.length} future tasks due. Counts are separate from today's tasks.`)}</p>
     <div class="pms-week-arrivals">${plan.week.arrivals.slice(0,3).map(row=>`<article class="pms-week-arrival" data-pending="${!!(row.pending.length || row.guestDataIncomplete)}"><strong>${escapeDashboardHTML(row.guestName || window.t('Nome ospite mancante','Guest name missing'))}</strong><span>${escapeDashboardHTML(row.propertyName)} · ${window.t('Arrivo','Arrival')}: ${row.checkin}</span><p>${row.pending.length?row.pending.map(item=>escapeDashboardHTML(preparationLabels[item.code])+(item.code==='documents'?` (${item.missingDocuments})`:'')).join(' · '):window.t('Nessuna pendenza pre-arrivo rilevata nei dati salvati.','No pre-arrival tasks found in saved data.')}${row.guestDataIncomplete?` · ${window.t('Dati ospiti da verificare','Guest data to review')}`:''}</p><button type="button" data-booking-id="${escapeDashboardHTML(row.bookingId)}" onclick="openPMSUpcomingArrival(this.dataset.bookingId,this)">${window.t('Verifica arrivo →','Review arrival →')}</button></article>`).join('') || `<p class="pms-day-caption">${window.t('Nessun arrivo futuro rilevato in questo intervallo. Le attività di oggi restano nel riepilogo sopra.','No future arrivals found in this period. Today’s tasks remain in the summary above.')}</p>`}</div>
     ${plan.week.arrivals.length>3?`<p class="pms-day-caption">${window.t(`Altri ${plan.week.arrivals.length-3} arrivi nell’elenco prenotazioni.`,`${plan.week.arrivals.length-3} more arrivals in the booking list.`)}</p>`:''}
-    <button type="button" class="pms-day-autopilot" onclick="if(window.rbAskPMSAutopilot){window.rbAskPMSAutopilot('week')}else{alert(window.t('L’assistente si sta caricando. Riprova tra poco.','The assistant is loading. Please retry shortly.'))}">${window.t('✦ Autopilot · Prepara i prossimi 7 giorni','✦ Autopilot · Prepare the next 7 days')}</button></div></details>`;
+    <button type="button" class="pms-day-autopilot" ${typeof window.rbAskPMSAutopilot==="function"?"":'disabled aria-busy="true" data-wait-autopilot'} onclick="if(window.rbAskPMSAutopilot){window.rbAskPMSAutopilot('week')}else{alert(window.t('L’assistente si sta caricando. Riprova tra poco.','The assistant is loading. Please retry shortly.'))}">${window.t('✦ Autopilot · Prepara i prossimi 7 giorni','✦ Autopilot · Prepare the next 7 days')}</button></div></details>`;
   const overviewMetrics=[[window.t('Da gestire','To manage'),operationalCount],[window.t('Urgenti','Urgent'),urgentCount],[window.t('Con data superata','Past due date'),overdueCount],[window.t('In carico','In progress'),inProgressCount]];
   const overviewHtml=`<div class="pms-day-metrics">${overviewMetrics.map(([label,count],index)=>`<div${index===1 && count>0?' data-urgent="true"':''}><span>${label}</span><strong>${count}</strong></div>`).join('')}</div>`;
   const urgentEmailEnabled = window.rbNotificationPreferences?.pmsUrgentEmail !== false;
@@ -10369,6 +10400,7 @@ function renderPMSPortalAlerts(pmsData = {}){
               : window.t(`${operationalCount} avvisi`, `${operationalCount} alerts`)}
         </span></div>
       </div>
+      <p class="pms-day-caption">${window.t("Prima verifica", "Review first")} · ${escapeDashboardHTML(alerts[0].label)}</p>
       ${overviewHtml}
       ${autopilotButton}
       ${weekHTML}
@@ -10730,7 +10762,7 @@ function renderTodayBookingOperations(bookings = []){
       <details class="rb-flow-disclosure"><summary>${window.t("Assistenza Autopilot e report Pro","Autopilot assistance and Pro reports")}</summary><div class="rb-flow-content">      <section class="pms-autopilot-access" aria-label="${window.t('PMS Autopilot','PMS Autopilot')}">
         <div><strong>✦ PMS Autopilot</strong><p>${window.t('Considera tutte le strutture caricate, anche quando la lista è filtrata per un immobile. Le scorciatoie aprono la prenotazione indicata.','Includes all loaded properties, even when the list is filtered to one property. Shortcuts open the named booking.')}</p></div>
         <div class="pms-autopilot-periods">
-          ${[['daily',window.t('Oggi · Priorità','Today · Priorities')],['tomorrow',window.t('Domani · Arrivi','Tomorrow · Arrivals')],['week',window.t('Prossimi 7 giorni','Next 7 days')]].map(([mode,label])=>`<button type="button" data-autopilot-period="${mode}" onclick="if(window.rbAskPMSAutopilot){window.rbAskPMSAutopilot(this.dataset.autopilotPeriod)}else{alert(window.t('L’assistente si sta caricando. Riprova tra poco.','The assistant is loading. Please retry shortly.'))}">${label}</button>`).join('')}
+          ${[['daily',window.t('Oggi · Priorità','Today · Priorities')],['tomorrow',window.t('Domani · Arrivi','Tomorrow · Arrivals')],['week',window.t('Prossimi 7 giorni','Next 7 days')]].map(([mode,label])=>`<button type="button" data-autopilot-period="${mode}" ${typeof window.rbAskPMSAutopilot==="function"?"":'disabled aria-busy="true" data-wait-autopilot'} onclick="if(window.rbAskPMSAutopilot){window.rbAskPMSAutopilot(this.dataset.autopilotPeriod)}else{alert(window.t('L’assistente si sta caricando. Riprova tra poco.','The assistant is loading. Please retry shortly.'))}">${label}</button>`).join('')}
         </div>
       </section>
       <section class="pms-autopilot-access" aria-label="Autopilot Report Pro">
@@ -12085,6 +12117,10 @@ async function loadPMSStats({fresh=false}={}){
       "pms-checkout-today":departures, "pms-pending-bookings":0
     };
     Object.entries(values).forEach(([id,value]) => setText(id,value));
+    for(const id of ["pms-guests","pms-avgstay"]){
+      const label=document.getElementById(id)?.previousElementSibling;
+      if(label) label.textContent=id==="pms-guests"?t("Ospiti · mese demo","Guests · demo month"):t("Permanenza media · mese demo","Average stay · demo month");
+    }
     window.rbPMSData = {isDemo:true, propertyList:[{id:"demo-property", name:"Immobile demo",city:"Roma",acquisitionPrice:null}], properties:1, bookings:monthBookings.length,
       revenue, occupancy, adr, revpar:revenue/days, guests:inHouse,
       bookingList:monthBookings, attentionBookings:[], attentionCount:0,
@@ -12390,6 +12426,10 @@ setText(
   formatCurrency(revpar)
 );
 
+for(const id of ["pms-guests","pms-avgstay"]){
+  const label=document.getElementById(id)?.previousElementSibling;
+  if(label) label.textContent=id==="pms-guests"?window.t("Ospiti · confermate, tutti i periodi","Guests · confirmed, all periods"):window.t("Permanenza media · confermate, tutti i periodi","Average stay · confirmed, all periods");
+}
 setText(
   "pms-avgstay",
   new Intl.NumberFormat(window.currentLang === "en" ? "en-GB" : "it-IT", {minimumFractionDigits:1,maximumFractionDigits:1}).format(avgStay)
