@@ -2115,6 +2115,9 @@ function continueMortgage(rateOverride){
     document.getElementById("mortgage-input-status").textContent = t("Non è possibile trasferire i dati in questa sessione.", "Scenario transfer is unavailable in this session.");
     return false;
   }
+  try {
+    window.rbTrackPublicEvent?.('mortgage_transfer', {language:window.currentLang});
+  } catch { /* Optional analytics must never block the journey. */ }
   window.location.href = "/tool/";
   return true;
 }
