@@ -984,23 +984,23 @@ export default {
         },
         {
           "path": "market/firenze/index.html",
-          "sha256": "70c7eee506be0a0c728840c7b015637db034a168e283eac59b22aea5694831dc"
+          "sha256": "ac6f76e439130e776befba932d98c91baed9cadb985a752f2b04353a078f3e9a"
         },
         {
           "path": "market/index.html",
-          "sha256": "319d6cb622f1bc1c859c84ab651cdfaf0903517e99047c1d09ea7148910e6c57"
+          "sha256": "45092b667778e6a8df73896783a0130a095c7aa69df36f8d875f1a41baa58e6b"
         },
         {
           "path": "market/milano/index.html",
-          "sha256": "229d1eb0d6dfe5e795eeef9a5d94ced385bac83a515b5673e50643c21f3759d9"
+          "sha256": "1bcf7daabcafb76adfec0d18151fae789609671b7de28277a82457a0c8dd9340"
         },
         {
           "path": "market/napoli/index.html",
-          "sha256": "b91c6d5c11d3572f9d713a878d3b858b362595c39bb253eebe03a8c9d670a11e"
+          "sha256": "fb622daf96d2c2b3c9209b7cf0c390e6e37e3a41aace5e3016a4177b181e4808"
         },
         {
           "path": "market/roma/index.html",
-          "sha256": "0aa1ec200d671e54e2794bf177c8dd022a21e65e1de12ceaaf5f6c211880d365"
+          "sha256": "460b3861345e3e9e2307fdbef2dd62bdb3a8149882d47ff2d76cdf50ad567ba1"
         },
         {
           "path": "privacy.html",

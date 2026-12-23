@@ -17,6 +17,28 @@ export function mountTourismContext(root){
   add(root,'p',row.name+' · '+t('gennaio–dicembre 2025 · tutte le strutture della rilevazione','January–December 2025 · all accommodation in the survey'));
   const stats=add(root,'dl');stats.className='rb-tourism-stats';
   for(const [label,value]of [[t('Arrivi registrati','Registered arrivals'),row.arrivals],[t('Presenze (pernottamenti di persone)','Person-nights'),row.personNights]]){const cell=add(stats,'div');add(cell,'dt',label);add(cell,'dd',number(value));}
+  const locale=window.currentLang==='en'?'en-GB':'it-IT';
+  const date=new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeZone:'UTC'});
+  const monthName=new Intl.DateTimeFormat(locale,{month:'short',timeZone:'UTC'});
+  const label=m=>monthName.format(Date.UTC(data.year,m.month-1,1));
+  const figure=add(root,'figure');figure.className='rb-season';
+  add(figure,'figcaption',t('Presenze per mese','Person-nights by month'));
+  const peak=Math.max(...row.months.map(m=>m.personNights));
+  const chart=add(figure,'div');chart.className='rb-season-chart';
+  for(const m of row.months){
+   const cell=add(chart,'div');
+   const description=label(m)+' · '+number(m.personNights);
+   cell.setAttribute('role','img');cell.setAttribute('aria-label',description);cell.title=description;
+   const bar=add(cell,'span');
+   bar.setAttribute('style','height:'+(peak?85*m.personNights/peak:0)+'px');
+   if(peak&&m.personNights===peak)cell.className='rb-peak';
+   add(cell,'small',label(m));
+  }
+  if(peak){
+   const peaks=row.months.filter(m=>m.personNights===peak).map(label).join(', ');
+   add(figure,'p',t('Massimo mensile','Monthly high')+' · '+peaks+' · '+number(peak));
+  }
+  add(figure,'small',t('Dati storici ISTAT · file acquisito il ','Historical ISTAT data · file retrieved ')+date.format(new Date(data.acquiredAt)));
   add(root,'p',t('Questi flussi descrivono il comune: aiutano a leggere la distribuzione mensile della domanda registrata, ma non misurano tariffe, camere occupate o rendimento del tuo immobile. Gli arrivi non sono persone uniche.','These flows describe the municipality: they help read the monthly distribution of recorded demand, but do not measure rates, occupied rooms or your property’s return. Arrivals are not unique people.'));
   const warning=add(root,'p',t('Discontinuità 2025: dal 2025 sono inclusi gli alloggi privati in affitto non gestiti in forma imprenditoriale. Totali ed extralberghiero non sono confrontabili con gli anni precedenti. Non mostriamo una crescita 2025/2024.','2025 break in series: from 2025 privately rented accommodation not managed as a business is included. Totals and non-hotel accommodation are not comparable with prior years. No 2025/2024 growth is shown.'));warning.className='rb-tourism-warning';
   const details=add(root,'details');add(details,'summary',t('Dettaglio mensile, fonte e limiti','Monthly detail, source and limitations'));

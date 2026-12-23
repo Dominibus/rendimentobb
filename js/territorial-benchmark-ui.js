@@ -1,5 +1,5 @@
 import {mountOMIContext} from './omi-context-ui.js?v=20261028-rc218';
-import {mountTourismContext} from './tourism-context-ui.js?v=20261028-rc217';
+import {mountTourismContext} from './tourism-context-ui.js?v=20261223-season';
 import {TERRITORIAL_COVERAGE} from './territorial-coverage.js?v=20261028-rc216';
 import {REGIONAL_CAPITALS} from './regional-capitals.js?v=20261026-rc199';
 import {loadMunicipalities,municipalityCoverage,municipalityToolURL,municipalityLabel} from './municipalities.js?v=20261028-rc216';

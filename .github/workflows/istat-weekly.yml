@@ -1,0 +1,46 @@
+name: Verifica settimanale ISTAT
+on:
+  workflow_dispatch:
+  push:
+    branches: [product/source-status]
+  schedule:
+    - cron: '17 6 * * 2'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python3 -m unittest discover -s tests -p 'tourism_review.py'
+      - name: Confronta archivio e osservazioni
+        run: python3 scripts/review-tourism.py --output-dir "$RUNNER_TEMP/istat"
+      - name: Evidenzia revisioni o controlli incompleti
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          path = pathlib.Path(os.environ['RUNNER_TEMP'])/'istat/tourism-source.json'
+          report = json.loads(path.read_text()) if path.exists() else {}
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+              print('## ISTAT · controllo senza pubblicazione', file=out)
+              for key in ('checkedAt','status','comparison','changed','reason','error','httpStatus'):
+                  if key in report:
+                      print(f'- {key} = {report[key]}', file=out)
+          if report.get('requiresReview') is not False or report.get('comparison') != 'same_workbook':
+              print('::error::Controllare la fonte ISTAT e il rapporto allegato. Dati del sito invariati.')
+              raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: verifica-istat
+          path: ${{ runner.temp }}/istat
+          retention-days: 35
+          if-no-files-found: warn
