@@ -1090,7 +1090,7 @@ export default {
         },
         {
           "path": "package.json",
-          "sha256": "bace8995c4d200f7c72fecb5ff2f1963660f037f8a213086e8753821b44c5cc9"
+          "sha256": "3700e1f803a9a33133b46b36a9fed7bbe0098f93b626ecd4c49ad23642c0c942"
         }
       ]
     }
