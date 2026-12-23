@@ -1,7 +1,7 @@
 import {loadTourismContext,tourismMunicipality,TOURISM_SOURCE} from './tourism-context.js?v=20261028-rc217';
 import {REGIONAL_CAPITALS} from './regional-capitals.js?v=20261026-rc199';
 export function mountTourismContext(root){
- let current=null,data=null,generation=0,state='idle';
+ let selectedMonth=null,current=null,data=null,generation=0,state='idle';
  const t=(it,en)=>window.currentLang==='en'?en:it;
  const add=(parent,tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;parent.append(n);return n;};
  const number=v=>new Intl.NumberFormat(window.currentLang==='en'?'en-GB':'it-IT').format(v);
@@ -17,6 +17,51 @@ export function mountTourismContext(root){
   add(root,'p',row.name+' · '+t('gennaio–dicembre 2025 · tutte le strutture della rilevazione','January–December 2025 · all accommodation in the survey'));
   const stats=add(root,'dl');stats.className='rb-tourism-stats';
   for(const [label,value]of [[t('Arrivi registrati','Registered arrivals'),row.arrivals],[t('Presenze (pernottamenti di persone)','Person-nights'),row.personNights]]){const cell=add(stats,'div');add(cell,'dt',label);add(cell,'dd',number(value));}
+  const locale=window.currentLang==='en'?'en-GB':'it-IT';
+  const date=new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeZone:'UTC'});
+  const monthName=new Intl.DateTimeFormat(locale,{month:'short',timeZone:'UTC'});
+  const label=m=>monthName.format(Date.UTC(data.year,m.month-1,1));
+  const figure=add(root,'figure');figure.className='rb-season';
+  add(figure,'figcaption',row.name+' · '+data.year+' · '+t('Presenze per mese','Person-nights by month'));
+  add(figure,'small',t('Seleziona un mese per confrontarlo con la media annua.','Select a month to compare it with the annual average.'));
+  const peak=Math.max(...row.months.map(m=>m.personNights));
+  const chart=add(figure,'div');chart.className='rb-season-chart';
+  const panel=add(figure,'section');panel.className='rb-month-panel';
+  panel.setAttribute('aria-live','polite');panel.setAttribute('aria-atomic','true');
+  const buttons=[];
+  const daysInMonth=m=>new Date(Date.UTC(data.year,m,0)).getUTCDate();
+  const yearDays=row.months.reduce((sum,m)=>sum+daysInMonth(m.month),0);
+  const decimal=new Intl.NumberFormat(locale,{maximumFractionDigits:1});
+  function inspect(m){
+   selectedMonth=m.month;
+   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i+1===selectedMonth)));
+   panel.replaceChildren();
+   const month=new Intl.DateTimeFormat(locale,{month:'long',timeZone:'UTC'}).format(Date.UTC(data.year,m.month-1,1));
+   add(panel,'strong',month+' '+data.year+' · '+number(m.personNights)+t(' presenze',' person-nights'));
+   const daily=m.personNights/daysInMonth(m.month);
+   const annual=row.personNights/yearDays;
+   add(panel,'p',t('Media giornaliera del mese','Daily average this month')+' · '+decimal.format(daily));
+   if(annual){
+    const percent=new Intl.NumberFormat(locale,{style:'percent',signDisplay:'exceptZero',maximumFractionDigits:1});
+    add(panel,'p',percent.format(daily/annual-1)+t(' rispetto alla media giornaliera del ',' compared with the daily average for ')+data.year+' ('+decimal.format(annual)+')');
+   }
+   add(panel,'small',t('Arrivi','Arrivals')+' · '+number(m.arrivals));
+  }
+  for(const m of row.months){
+   const cell=add(chart,'button');cell.type='button';buttons.push(cell);cell.onclick=()=>inspect(m);
+   const description=label(m)+' · '+number(m.personNights);
+   cell.setAttribute('aria-label',description);cell.title=description;
+   const bar=add(cell,'span');
+   bar.setAttribute('style','height:'+(peak?85*m.personNights/peak:0)+'px');
+   if(peak&&m.personNights===peak)cell.className='rb-peak';
+   add(cell,'small',label(m));
+  }
+  inspect(row.months[selectedMonth-1]||row.months.find(m=>m.personNights===peak));
+  if(peak){
+   const peaks=row.months.filter(m=>m.personNights===peak).map(label).join(', ');
+   add(figure,'p',t('Massimo mensile','Monthly high')+' · '+peaks+' · '+number(peak));
+  }
+  add(figure,'small',t('Dati storici ISTAT · file acquisito il ','Historical ISTAT data · file retrieved ')+date.format(new Date(data.acquiredAt)));
   add(root,'p',t('Questi flussi descrivono il comune: aiutano a leggere la distribuzione mensile della domanda registrata, ma non misurano tariffe, camere occupate o rendimento del tuo immobile. Gli arrivi non sono persone uniche.','These flows describe the municipality: they help read the monthly distribution of recorded demand, but do not measure rates, occupied rooms or your property’s return. Arrivals are not unique people.'));
   const warning=add(root,'p',t('Discontinuità 2025: dal 2025 sono inclusi gli alloggi privati in affitto non gestiti in forma imprenditoriale. Totali ed extralberghiero non sono confrontabili con gli anni precedenti. Non mostriamo una crescita 2025/2024.','2025 break in series: from 2025 privately rented accommodation not managed as a business is included. Totals and non-hotel accommodation are not comparable with prior years. No 2025/2024 growth is shown.'));warning.className='rb-tourism-warning';
   const details=add(root,'details');add(details,'summary',t('Dettaglio mensile, fonte e limiti','Monthly detail, source and limitations'));
@@ -30,7 +75,7 @@ export function mountTourismContext(root){
   if(row.sourceIstat!==row.istat){const a=add(details,'a',t('Raccordo ufficiale dei codici della Sardegna','Official Sardinia code crosswalk'));a.href=data.crosswalk.sourceURL;a.target='_blank';a.rel='noopener noreferrer';}
  }
  async function select(istat){
-  const run=++generation;current=istat||null;state=data?'ready':'loading';render();
+  const run=++generation;if(current!==istat)selectedMonth=null;current=istat||null;state=data?'ready':'loading';render();
   if(!current||!REGIONAL_CAPITALS.some(c=>c.istat===current)||data)return;
   try{const result=await loadTourismContext();if(run!==generation)return;data=result;state='ready';}catch{if(run!==generation)return;state='error';}render();
  }

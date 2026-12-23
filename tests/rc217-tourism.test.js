@@ -39,8 +39,17 @@ test('UI IT/EN, person-night limits, missing coverage, retry and asynchronous se
   const second=ui.select('032006');pending[1]({ok:true,json:async()=>copy()});await second;
   assert.match(root.text(),/Trieste/);assert.match(root.text(),/Discontinuità 2025/);assert.match(root.text(),/non camere-notti/);assert.match(root.text(),/non misurano tariffe/);
   pending[0]({ok:true,json:async()=>copy()});await first;assert.doesNotMatch(root.text(),/Torino/);
+  assert.equal(root.find("figure").find("div").children.length,12);assert.match(root.text(),/Massimo mensile/);assert.match(root.text(),/28 ott 2026/);
+  const bars=root.find('figure').find('div').children;
+  bars[1].onclick();
+  assert.equal(bars.filter(b=>b.attributes['aria-pressed']==='true').length,1);
+  assert.match(root.text(),/febbraio 2025/);
+  const city=copy().records.find(r=>r.name==='Trieste');
+  const daily=city.months[1].personNights/28;
+  assert.ok(root.text().includes(new Intl.NumberFormat('it-IT',{maximumFractionDigits:1}).format(daily)));
+  assert.ok(root.text().includes(new Intl.NumberFormat('it-IT',{style:'percent',signDisplay:'exceptZero',maximumFractionDigits:1}).format(daily*365/city.personNights-1)));
   assert.equal(root.find('tbody').children.length,12);assert.equal(root.find('details').open,undefined);
-  window.currentLang='en';ui.render();assert.match(root.text(),/break in series/);assert.match(root.text(),/not room-nights/);
+  window.currentLang='en';ui.render();assert.match(root.text(),/February 2025/);assert.match(root.text(),/break in series/);assert.match(root.text(),/not room-nights/);
   await ui.select('999999');assert.match(root.text(),/unavailable for this selection/);assert.doesNotMatch(root.text(),/Trieste/);
   await ui.select(null);assert.equal(root.hidden,true);
   const other=new Element('section'),retryUI=mountTourismContext(other);globalThis.fetch=async()=>({ok:false});await retryUI.select('118006');assert.match(other.text(),/temporarily unavailable/);

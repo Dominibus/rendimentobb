@@ -53,3 +53,7 @@ Vendite sospese, trial Investor di 30 giorni e limitazioni PDF restano quelli de
 ## Chiarimenti dell'assistente A1–A4
 
 Lo stato PMS distingue lettura assente, in corso e fallita da un elenco vuoto verificato. Le richieste di apertura chiedono una selezione dai soli ID caricati e ricontrollano il contesto al clic. ROI N/A ha una spiegazione generale anche per Free; non apre risultati riservati. Chiedendo fonte o aggiornamento, indica numero/schermata e scegli la fonte: periodo osservato, acquisizione, inventario e controllo remoto restano distinti. I risultati storici non ereditano le fonti correnti. Vedi [comportamento e collaudo Work](CHATBOT-A1-A4.md) e [proposta A5 separata](PROPOSTA-PROVENIENZA-NUOVE-ANALISI.md).
+
+### Mercato e Analizza · stagionalità comunale 2025
+
+Nel grafico ISTAT selezionare un mese con tocco, clic o tastiera. Le barre confrontano i totali mensili delle presenze. Il riquadro divide il totale del mese per i giorni di calendario e confronta il risultato con il totale annuo diviso per 365. Lo scarto percentuale usa valori prima dell’arrotondamento e viene omesso se la media annua è zero. All’apertura è selezionato il primo mese con il massimo totale. Il confronto riguarda tutto il comune, non stima occupazione o ricavi della struttura e non cambia le simulazioni.

@@ -4,3 +4,20 @@
 
 .rb-omi-ranges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.rb-omi-ranges>div{min-width:0;padding:16px;border-radius:12px;background:#edf8f2}.rb-omi-ranges h4{margin:0 0 10px}.rb-omi-ranges strong{display:block;font-size:clamp(20px,3vw,28px);overflow-wrap:anywhere}.rb-omi-context[hidden]{display:none}@media(max-width:600px){.rb-omi-ranges{grid-template-columns:minmax(0,1fr)}}
 .rb-omi-context summary{min-height:44px;line-height:1.5}
+
+.rb-tourism-context .rb-season{margin:1rem 0;padding:clamp(8px,2vw,20px);background:#f4f8f6;color:#123b33;border-radius:14px;container-type:inline-size}
+.rb-season figcaption,.rb-season .rb-peak small{font-weight:750}
+.rb-season .rb-season-chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin:18px 0 10px}
+.rb-season .rb-season-chart>button{cursor:pointer;min-width:0;width:100%;margin:0;padding:0;border:0;border-radius:4px;background:transparent;display:flex;flex-direction:column;justify-content:end;align-items:center;min-height:110px}
+.rb-season-chart span{width:80%;max-width:44px;background:#64ad98;border-radius:4px 4px 0 0}
+.rb-season-chart .rb-peak span{background:#005748}
+.rb-season-chart small{font-size:12px;line-height:20px;white-space:nowrap;color:#153b32}
+@container (max-width:440px){.rb-season .rb-season-chart{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+.rb-season .rb-season-chart button:is(:hover,[aria-pressed=true]){background:#d9ede5}
+.rb-season-chart button[aria-pressed=true] small{font-weight:750;text-decoration:underline;text-underline-offset:3px}
+.rb-season-chart button:focus-visible{outline:2px solid #005748;outline-offset:1px}
+.rb-season .rb-month-panel{background:white;border-left:4px solid #08795e;padding:12px;border-radius:8px;line-height:1.5}
+.rb-season .rb-month-panel p{margin:4px 0;font-size:15px}
+.rb-month-panel strong{display:block}
+.rb-month-panel strong:first-letter{text-transform:uppercase}
