@@ -11,7 +11,7 @@ import {sendCheckedEmail} from '../lib/email-templates.js';
 const now=Date.UTC(2026,9,14,9);
 test('installed Resend SDK sends the real HTTP idempotency header without dropping authentication or sharing keys',async()=>{
   const previous=globalThis.fetch,requests=[];
-  globalThis.fetch=async(url,options)=>{requests.push({url,headers:new Headers(options.headers)});return {ok:true,json:async()=>({id:'mock-accepted'})};};
+  globalThis.fetch=async(url,options)=>{requests.push({url,headers:new Headers(options.headers)});return Response.json({id:'mock-accepted'});};
   try{
     const client=new Resend('re_local_test_only');
     await Promise.all(['contract-a','contract-b'].map(key=>sendCheckedEmail(client,{from:'test@example.test',to:['owner@example.test'],subject:'TEST',text:'No actual mail'}, {idempotencyKey:key})));

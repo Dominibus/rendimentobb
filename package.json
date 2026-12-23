@@ -11,9 +11,9 @@
     "test:financial": "node --test tests/financial-engine.test.js"
   },
   "dependencies": {
-    "stripe": "^14.0.0",
     "firebase-admin": "13.10.0",
-    "resend": "^3.2.0"
+    "resend": "6.51.0",
+    "stripe": "^14.0.0"
   },
   "overrides": {
     "uuid": "11.1.1"
