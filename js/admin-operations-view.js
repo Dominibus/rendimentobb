@@ -1,6 +1,6 @@
 import {controlSummary} from './admin-control-model.js?v=20261022-rc178';
 import {renderSourceRegistry} from './admin-source-registry-view.js?v=20261029-rc228';
-import {renderManagement} from './admin-management-view.js?v=20261029-rc229';
+import {renderManagement} from './admin-management-view.js?v=20261223-interest';
 const copy={
  task_notifications:['Email PMS','PMS emails'],analysis_reminders:['Promemoria analisi','Analysis reminders'],
  withdrawal_receipts:['Ricevute recesso','Withdrawal receipts'],subscription_confirmations:['Conferme abbonamento','Subscription confirmations'],

@@ -57,3 +57,9 @@ Lo stato PMS distingue lettura assente, in corso e fallita da un elenco vuoto ve
 ### Mercato e Analizza · stagionalità comunale 2025
 
 Nel grafico ISTAT selezionare un mese con tocco, clic o tastiera. Le barre confrontano i totali mensili delle presenze. Il riquadro divide il totale del mese per i giorni di calendario e confronta il risultato con il totale annuo diviso per 365. Lo scarto percentuale usa valori prima dell’arrotondamento e viene omesso se la media annua è zero. All’apertura è selezionato il primo mese con il massimo totale. Il confronto riguarda tutto il comune, non stima occupazione o ricavi della struttura e non cambia le simulazioni.
+
+### Validazione gratuita dei piani
+
+Da /plans.html un clic su un prezzo può generare plan_interest_click. Solo la risposta positiva del modulo genera plan_interest_submitted. Entrambi richiedono consenso Analytics e usano piano e lingua. Per confrontarli in GA4 usare sessioni con la sequenza clic e conferma per lo stesso piano, registrando plan come dimensione evento se necessario. Sono possibili invii diretti, ripetizioni e cambi di piano. I conteggi degli eventi non misurano clienti unici né acquisti.
+
+In Gestione, Interesse per piano usa gli ultimi 20 record già caricati, filtrati per ambiente live, stato registrato, piano noto e validità temporale. Se il campione è parziale non estrapolare totali. Le richieste possono esistere anche senza consenso Analytics.

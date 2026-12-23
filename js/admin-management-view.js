@@ -15,6 +15,19 @@ export function renderManagement(root,data,lang='it',now=Date.now()){
  add(hero,'p',t('Lettura dei servizi: ','Service snapshot: ')+date(data.observedAt)+' · Europe/Rome. '+t('Le revisioni delle fonti provengono dal registro pubblicato: non sono nuovi aggiornamenti rilevati online.','Source reviews come from the published registry: they are not newly detected online releases.'));
  const nav=add(hero,'nav',undefined,'ops-quick-links');
  link(nav,t('Devi intervenire tu','Your action list'),'#ops-your-actions');link(nav,t('Cosa ha fatto il sistema','What the system did'),'#ops-system-work');link(nav,t('Dove ricevi gli avvisi','Where alerts appear'),'#ops-alert-guide');
+ const demand=add(area,'section');demand.id='ops-interest';
+ add(demand,'h3',t('Interesse per piano','Interest by plan'));
+ if(!data.interests?.available||plan.stale){
+  add(demand,'p',t('Aggiorna i dati per vedere le richieste disponibili.','Refresh data to see available requests.'));
+ }else{
+  const counts=interestCounts(data.interests.entries,now);
+  add(demand,'p',t('Richieste di produzione valide tra gli ultimi 20 record. Una persona può indicare più piani. Il conteggio esclude test e richieste scadute e non misura gli acquisti.','Valid live requests among the latest 20 records. A person may select multiple plans. Counts exclude tests and expired requests and do not measure purchases.'));
+  if(data.interests.more)add(demand,'p',t('Campione parziale. Ci sono altri record.','Partial sample. More records exist.'));
+  const grid=add(demand,'div',undefined,'ops-summary-grid');
+  for(const [key,label] of [['investor','Investor'],['pro',t('Pro mensile','Monthly Pro')],['pro_yearly',t('Pro annuale','Annual Pro')]]){
+   const cell=add(grid,'div',undefined,'ops-summary-item');add(cell,'strong',String(counts[key]));add(cell,'span',label);
+  }
+ }
  const actions=add(area,'section');actions.id='ops-your-actions';add(actions,'h3',t('Devi intervenire tu','Your action list'));
  if(plan.stale){const c=add(actions,'article',undefined,'ops-priority');add(c,'h4',t('Prima aggiorna questa lettura','Refresh this snapshot first'));add(c,'p',t('La lettura è scaduta o la sua data non è utilizzabile. Premi “Aggiorna controlli” prima di decidere; non viene eseguita alcuna riparazione.','The snapshot expired or its date is unusable. Select “Refresh checks” before deciding; this does not perform repairs.'));link(c,t('Vai ad Aggiorna controlli','Go to Refresh checks'),'#operations-refresh');}
  for(const item of [...plan.issues,...plan.gaps]){
@@ -58,4 +71,14 @@ export function renderManagement(root,data,lang='it',now=Date.now()){
  add(alerts,'p',t('Le revisioni delle fonti sono elencate in “Devi intervenire tu”; non sono ancora incluse nelle email. Il riepilogo operativo non viene eseguito da questa pagina.','Source reviews appear in “Your action list”; they are not included in email alerts yet. This page does not run the operational digest.'));
  add(alerts,'p',t('Questa vista non controlla continuamente il portale. Premi “Aggiorna controlli” per una nuova lettura. Se il cron si ferma, non può avvisarti da solo del proprio fermo: verifica anche le esecuzioni.','This view does not monitor the portal continuously. Select “Refresh checks” for a new snapshot. A stopped cron cannot report its own failure: also check the run records.'));
  return area;
+}
+
+export function interestCounts(entries,now){
+ const counts={investor:0,pro:0,pro_yearly:0};
+ for(const row of entries){
+  if(row.environment==='live'&&row.state==='recorded'&&Object.hasOwn(counts,row.plan)
+    &&Number.isFinite(row.createdAt)&&row.createdAt>0&&row.createdAt<=now
+    &&Number.isFinite(row.expiresAt)&&row.expiresAt>now)counts[row.plan]++;
+ }
+ return counts;
 }
