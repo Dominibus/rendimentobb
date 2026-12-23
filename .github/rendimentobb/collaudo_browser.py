@@ -81,6 +81,20 @@ def smoke(browser, width):
     page.locator("[data-tool-tab=scenarios]").click()
     expect(page.locator("#scenario-start a")).to_be_visible()
     check_width(page, width)
+    page.goto(BASE + '/plans.html')
+    check_width(page, width)
+    for selector in ['.rb197-plan-links', '.plan-report-links']:
+        page.mouse.move(0, 0)
+        primary = page.locator(selector + ' a').first
+        expect(primary).to_be_visible()
+        for state in ['rest', 'hover']:
+            if state == 'hover':
+                primary.hover()
+            expect(primary).to_have_css('-webkit-text-fill-color', 'rgb(255, 255, 255)')
+            expect(primary).to_have_css('background-color', 'rgb(5, 76, 59)' if state == 'hover' else 'rgb(7, 106, 81)')
+    assert page.locator('section.legal-card').evaluate_all("""cards =>
+        cards.length >= 3 && cards.every(c => parseFloat(getComputedStyle(c).paddingLeft) >= 16
+        && c.scrollWidth <= c.clientWidth + 1)""")
     assert not errors, errors
     page.context.close()
     print(f'OK {width}px · IT/EN/IT · Autopilot · mese 9 · annulla e trasferisci')
