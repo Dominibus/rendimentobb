@@ -1,5 +1,5 @@
-import {createAnalyticsConsent} from './analytics-consent.js?v=20261020-rc163';
-import {publicLinkEvent} from './public-measurement.js?v=20261020-rc163';
+import {createAnalyticsConsent} from './analytics-consent.js?v=20261223-interest';
+import {publicLinkEvent} from './public-measurement.js?v=20261223-interest';
 import './subscription-ui.js?v=20261016-rc140';
 /* =====================================
 🔥 RENDIMENTOBB HEADER – ULTRA PRODUCTION (FINAL)

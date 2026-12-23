@@ -1,4 +1,4 @@
-import {isProductionAnalyticsHost,publicCampaignContext,publicEventPayload} from './public-measurement.js?v=20261020-rc163';
+import {isProductionAnalyticsHost,publicCampaignContext,publicEventPayload} from './public-measurement.js?v=20261223-interest';
 // Consent applies to optional analytics only, never authentication or billing.
 export const ANALYTICS_CONSENT_KEY = 'rb_analytics_consent_v2';
 export const ANALYTICS_CONSENT_VERSION = '2026-10-14-rc122';
