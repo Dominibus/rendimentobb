@@ -100,6 +100,27 @@ def smoke(browser, width):
     print(f'OK {width}px · IT/EN/IT · Autopilot · mese 9 · annulla e trasferisci')
 
 
+def mortgage_city_regression(browser):
+    # The pending transfer survives authentication latency without inheriting
+    # the last municipality's illustrative financial inputs.
+    page = browser.new_page(service_workers='block', locale='it-IT')
+    page.route('**/*', serve)
+    page.add_init_script("""() => {
+      if (location.pathname.startsWith('/tool/')) {
+        localStorage.setItem('selected_city', 'volla');
+        sessionStorage.setItem('rb_mortgage_scenario_v1', JSON.stringify({
+          version: 1, ownerUid: null, createdAt: Date.now(), amount:60000,
+          years:20, rate:4, income:25550
+        }));
+      }
+    }""")
+    page.goto(BASE + '/tool/')
+    expect(page.locator('#priceNight')).to_have_value('')
+    expect(page.locator('#occupancy')).to_have_value('70')
+    page.context.close()
+    print('OK · scenario mutuo in attesa · nessun ricavo illustrativo ereditato')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument("--engine", choices=["chromium", "webkit"], default="chromium")
@@ -107,6 +128,7 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = (pw.webkit.launch() if args.engine == "webkit" else pw.chromium.launch(executable_path=None if os.getenv("GITHUB_ACTIONS") else shutil.which("chromium")))
         print(args.engine, browser.version)
+        mortgage_city_regression(browser)
         for width in [1366, 1280, 390, 360]:
             smoke(browser, width)
         browser.close()

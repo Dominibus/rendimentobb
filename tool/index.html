@@ -2222,18 +2222,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const citySelect = document.getElementById("market-city");
 
-  // localStorage
-  const savedCity = localStorage.getItem("selected_city");
+  // Remembered municipalities are context, not permission to insert financial assumptions.
+  // In particular, never overwrite a mortgage scenario while authentication is pending
+  // or after the import has consumed its session envelope.
+  let pendingMortgage = false;
+  try {
+    pendingMortgage = Boolean(sessionStorage.getItem(window.RBInvestmentJourney?.key || "rb_mortgage_scenario_v1"));
+  } catch {}
+  if(window.rbImportedMortgage || pendingMortgage) return;
 
-  // URL priority
   const params = new URLSearchParams(window.location.search);
-  const urlCity = params.get("city");
+  if(params.get("from") === "candidate" || ["price", "night", "occ"].some(key => params.has(key)) || params.get("propertyMode") === "owned") return;
+  const requestedCities = params.getAll("city");
+  const urlCity = requestedCities.length === 1 ? requestedCities[0] : "";
 
-  const finalCity = urlCity || savedCity;
-
-  if(citySelect && finalCity){
-    citySelect.value = finalCity;
-    applyMarketData(finalCity);
+  // Only an explicit single link to one of the visible illustrative examples can
+  // apply those sample values. A prior municipality such as Volla cannot do so.
+  if(citySelect && ["milano", "roma", "napoli", "firenze"].includes(urlCity)){
+    citySelect.value = urlCity;
+    applyMarketData(urlCity);
   }
 
 });
