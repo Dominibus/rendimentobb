@@ -25,12 +25,21 @@ test('reproduced public workflow preserves 25550 EUR at 70% after the old city l
  const fields=new Map(),values=new Map(),events=[];
  const node=id=>{if(!fields.has(id))fields.set(id,{value:'',hidden:true,setCustomValidity(){},closest:()=>({setAttribute(){}})});return fields.get(id);};
  node('occupancy').value='70';
+ node('market-city').value='napoli';
+ values.set('tool_city','volla');
  const storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
- const context=vm.createContext({URLSearchParams,Number,Intl,Event:class{},localStorage:{getItem:()=> 'volla',removeItem(){}},sessionStorage:storage,window:{firebaseReady:true,currentUser:null,location:{pathname:'/tool/',search:''}},document:{getElementById:node,addEventListener:(_,fn)=>events.push(fn)},locationInput:null,updateMortgageTransferSummary(){},applyMarketData(){node('priceNight').value='92';node('occupancy').value='65';}});
+ const context=vm.createContext({URLSearchParams,Number,Intl,Event:class{},localStorage:{getItem:()=> 'volla',removeItem(){}},sessionStorage:storage,window:{firebaseReady:true,currentUser:null,currentCity:'volla',location:{pathname:'/tool/',search:''}},selectedCity:'volla',document:{getElementById:node,addEventListener:(_,fn)=>events.push(fn)},locationInput:null,updateMortgageTransferSummary(){},applyMarketData(){node('priceNight').value='92';node('occupancy').value='65';}});
  vm.runInContext(read('js/investment-journey.js'),context);context.RBInvestmentJourney.write(storage,{amount:60000,years:20,rate:4,income:25550},null);
  vm.runInContext(app.slice(app.indexOf('function getValueOrDefault('),app.indexOf('window.calculate = async function(')),context);
  vm.runInContext(app.slice(app.indexOf('function applySelectedMortgage(){'),app.indexOf('function updateMortgageTransferSummary()')),context);
  vm.runInContext(cityBoot,context);
  context.applySelectedMortgage();events.forEach(fn=>fn());
  assert.equal(node('priceNight').value,'100.00');assert.equal(node('occupancy').value,'70');assert.equal(context.getValueOrDefault('priceNight',0)*365*.7,25550);
+ assert.equal(context.window.currentCity,'');assert.equal(context.selectedCity,'');assert.equal(node('market-city').value,'');assert.equal(storage.getItem('tool_city'),null);
+});
+
+for(const [location, example, expected] of [['', '', ''], ['   ', '', ''], ['Volla (NA)', 'napoli', 'volla (na)'], ['Napoli (NA)', '', 'napoli'], ['', 'roma', 'roma']]) test('resolve current scenario location '+JSON.stringify([location,example]),()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(app.slice(app.indexOf('function mapLocationToCity('),app.indexOf('const locationInput = document.getElementById("custom-location");')),ctx);
+ assert.equal(ctx.resolveToolScenarioCity(location,example),expected);
 });

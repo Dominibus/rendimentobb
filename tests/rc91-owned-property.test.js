@@ -50,8 +50,8 @@ test('owned assumptions survive JSON save/reload and reproduce financing and out
 function form(mode,extra={}){
  const values={price:'0',equity:'0',priceNight:'100',occupancy:'50',expenses:'300',commission:'15',tax:'21',interestRate:'3.5',loanYears:'20','owned-loan-amount':'0','property-mode':mode,...extra};
  const elements=Object.fromEntries(Object.entries(values).map(([id,value])=>[id,{id,value,min:id==='price' && mode!=='owned'?'.01':'0',required:['price','equity'].includes(id)?mode!=='owned':false,setCustomValidity(message){this.invalid=message;},reportValidity(){return !this.invalid && (!this.required || this.value!=='') && (this.value==='' || Number(this.value)>=Number(this.min));},focus(){},closest(){return null;}}]));
- const context={window:{__MANUAL_ANALYSIS__:true},document:{getElementById:id=>elements[id]},t:it=>it,Number,Math,calculateROI,investmentAnalysisState:{capture:()=>''}};
- const source=read('js/app.js');const helpers=source.slice(source.indexOf('function getValue(id)'),source.indexOf('window.__LAST_CALCULATION__'));
+ const context={window:{__MANUAL_ANALYSIS__:true},document:{getElementById:id=>elements[id]},t:it=>it,Number,Math,calculateROI,selectedCity:'',sessionStorage:{setItem(){}},investmentAnalysisState:{capture:()=>''}};
+ const source=read('js/app.js');const helpers=source.slice(source.indexOf('function mapLocationToCity('),source.indexOf('const locationInput = document.getElementById("custom-location");'))+source.slice(source.indexOf('function getValue(id)'),source.indexOf('window.__LAST_CALCULATION__'));
  const start=source.indexOf('    const isTool = !!document.getElementById("price");');const end=source.indexOf('\n});',source.indexOf('const result = calculateROI({',start))+4;
  vm.runInNewContext(helpers+'\nfunction run(){'+source.slice(start,end)+'\nreturn result;}\nthis.run=run;',context);
  return {context,elements,run:()=>context.run()};
