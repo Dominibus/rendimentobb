@@ -75,6 +75,23 @@ def check(p, plan):
         assert expected.items() <= access.items(), (plan,p.url,access)
     verify()
     print(plan, 'login OK')
+    if plan == 'free':
+        p.goto(BASE+'/mutui/')
+        verify()
+        p.evaluate("localStorage.setItem('selected_city', 'volla')")
+        for field, value in dict(amount='60000', years='20', rate='4', income='25550').items():
+            p.locator('#'+field).fill(value)
+        p.locator('[data-mortgage-transfer]').click()
+        expect(p).to_have_url(BASE+'/tool/')
+        verify()
+        expect(p.locator('#priceNight')).to_have_value('100.00')
+        expect(p.locator('#occupancy')).to_have_value('70')
+        expect(p.locator('#interestRate')).to_have_value('4')
+        expect(p.locator('#loanYears')).to_have_value('20')
+        p.locator('#price').fill('100000')
+        expect(p.locator('#equity')).to_have_value('40000')
+        assert p.evaluate("Number(document.getElementById('priceNight').value)*365*Number(document.getElementById('occupancy').value)/100") == 25550
+        print('Mutui → Analizza: ricavi originali preservati, capitale proprio riconciliato')
     p.goto(BASE+'/immobili/candidati/')
     verify()
     for key,value in dict(reference='T1',city='Roma',price='150000',sqm='70').items():
