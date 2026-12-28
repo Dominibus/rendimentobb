@@ -91,7 +91,10 @@ def check(p, plan):
         p.locator('#price').fill('100000')
         expect(p.locator('#equity')).to_have_value('40000')
         assert p.evaluate("Number(document.getElementById('priceNight').value)*365*Number(document.getElementById('occupancy').value)/100") == 25550
-        print('Mutui → Analizza: ricavi originali preservati, capitale proprio riconciliato')
+        p.locator('#expenses').fill('400')
+        p.locator('#analyze-btn').click()
+        expect(p.locator('#tool-result-city')).to_have_text('Località non indicata · Scenario base')
+        print('Mutui → Analizza: ricavi originali preservati, capitale proprio riconciliato, nessuna località ereditata')
     p.goto(BASE+'/immobili/candidati/')
     verify()
     for key,value in dict(reference='T1',city='Roma',price='150000',sqm='70').items():

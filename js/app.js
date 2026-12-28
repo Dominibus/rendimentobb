@@ -3373,6 +3373,12 @@ function mapLocationToCity(input){
   return ["napoli", "roma", "milano", "firenze"].includes(value) ? value : null;
 }
 
+// The current simulator's explicit inputs, not a remembered city, identify its scenario.
+function resolveToolScenarioCity(customLocation, exampleCity){
+  const location = String(customLocation ?? "").trim();
+  return location ? (mapLocationToCity(location) || location.toLowerCase()) : String(exampleCity ?? "").trim();
+}
+
 const locationInput = document.getElementById("custom-location");
 const helper = document.getElementById("location-helper");
 if(locationInput){
@@ -3682,6 +3688,14 @@ if(!isTool && equity < minEquity){
       }
     }
 
+    // Synchronize all downstream display, chatbot and saved-analysis consumers
+    // to the current tool inputs. An empty location is deliberately empty.
+    if(isTool){
+      window.currentCity = resolveToolScenarioCity(customLocation, document.getElementById("market-city")?.value);
+      selectedCity = window.currentCity;
+      sessionStorage.setItem("tool_city", window.currentCity);
+    }
+
     const calculatedLoan = Math.max(
   0,
   price - equity
@@ -3845,7 +3859,7 @@ const chatbotNet =
 ? 0
 : net;
 
-const marketCity =
+const marketCity = isTool ? window.currentCity || "" : (
 
   window.currentCity ||
 
@@ -3855,7 +3869,7 @@ const marketCity =
 
   localStorage.getItem("selected_city") ||
 
-  "";
+  "");
 
 const resultCity =
   document.getElementById("tool-result-city");
@@ -7469,8 +7483,17 @@ function applySelectedMortgage(){
   for(const field of ["occupancy", "expenses", "commission", "tax"]){
     if(scenario[field] !== undefined) document.getElementById(field).value = String(scenario[field]);
   }
-  if(scenario.location && locationInput){
-    locationInput.value = scenario.location;
+  // A new mortgage without a municipality must not inherit the previous
+  // simulation's location or illustrative example. The user can choose again.
+  const citySelector = document.getElementById("market-city");
+  if(citySelector) citySelector.value = "";
+  window.currentCity = "";
+  if(typeof selectedCity !== "undefined") selectedCity = "";
+  window.__CITY_FROM_INPUT__ = false;
+  window.__CITY_MANUAL__ = false;
+  sessionStorage.removeItem("tool_city");
+  if(locationInput){
+    locationInput.value = scenario.location || "";
     locationInput.dispatchEvent(new Event("input", {bubbles:true}));
   }
   const occupancy = Number(document.getElementById("occupancy").value);
